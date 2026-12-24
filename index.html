@@ -69,17 +69,28 @@ main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
 .row input{flex:1;font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-transform:uppercase}
 .row button{background:#14181b;color:#fff;padding:0 16px;font-weight:800}
 #photoBtn{background:none;border:1px solid var(--line);width:100%;margin-top:8px;font-weight:700;font-size:15px}
+#ocrBtn{width:100%;background:none;border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:16px;margin-top:8px}
+#ocrBox{display:none;margin-top:10px;border-radius:12px;overflow:hidden;background:#000;color:#fff;padding-bottom:6px}#ocrBox.on{display:block}
+#ocrView{position:relative;overflow:hidden}#ocrView video{width:100%;display:block}#ocrView .aim{position:absolute;left:8%;right:8%;top:40%;bottom:40%;border:3px solid var(--y);border-radius:8px;box-shadow:0 0 0 999px #0007;pointer-events:none}
+#ocrSt{padding:8px 10px;font-size:14px;color:#cfd6da}#ocrRes{padding:4px 10px;font-size:17px}#ocrRes b{font-size:24px;color:var(--y);letter-spacing:1px}.ocrHint{font-size:13px;color:#cfd6da}
+#ocrBox .camBtns{padding:0 8px}#ocrBox .camBtns button{color:#fff;background:#2c343a}#ocrBox #ocrOk{background:var(--y);color:#14181b}
 #cam{display:none;margin-top:10px;border-radius:12px;overflow:hidden;background:#000}
 #cam.on{display:block}
 .camBtns{display:flex;gap:6px;margin-top:6px}.camBtns button{flex:1;background:#2c343a;color:#fff;font-weight:700}
-#reader{position:relative}#reader .aim{position:absolute;left:4%;right:4%;top:32%;bottom:32%;border:3px solid var(--y);border-radius:8px;box-shadow:0 0 0 999px #0006;pointer-events:none}
+#reader{position:relative;overflow:hidden}#reader .aim{position:absolute;left:4%;right:4%;top:32%;bottom:32%;border:3px solid var(--y);border-radius:8px;box-shadow:0 0 0 999px #0006;pointer-events:none}
 #doneMix{display:none;width:100%;background:#14181b;color:var(--y);font-weight:800;font-size:18px;margin-top:10px}
 </style>
 <section class="card">
   <button id="scanBtn">📷 Quét mã Z</button>
+  <button id="ocrBtn" type="button">🔤 Đọc chữ mã Z</button>
+  <div id="ocrBox"><div id="ocrView"></div><div id="ocrSt">Đưa dòng chữ mã Z vào khung vàng…</div>
+    <div id="ocrRes" hidden><div>Đọc được: <b id="ocrCode"></b></div><div class="ocrHint">Nhìn lại cho đúng với phiếu rồi bấm lưu.</div>
+      <div class="camBtns"><button id="ocrOk" type="button" style="background:var(--y);color:#14181b">✔ Đúng – lưu</button><button id="ocrAgain" type="button">Đọc lại</button></div></div>
+    <div class="camBtns"><button id="ocrStop" type="button">Tắt</button></div></div>
   <div id="cam"><div id="reader"></div><div class="camBtns"><button id="torch" type="button" style="display:none">🔦 Bật đèn</button><button id="camStop" type="button">Tắt camera</button></div></div>
   <div class="row"><input id="code" placeholder="hoặc gõ mã Z" autocomplete="off" enterkeyhint="done"><button id="codeOk">OK</button></div>
   <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+  <input type="file" id="ocrPhoto" accept="image/*" capture="environment" hidden>
   <button id="doneMix">Xong pallet ghép</button>
 </section>
 
@@ -315,6 +326,7 @@ async function startNative(){
     try{ const r=await BD.detect(video); const v=pickZ(r.map(x=>x.rawValue)); if(v) hit(v); }catch(e){} busy=false; },120)};
 }
 $("scanBtn").onclick=async()=>{
+  if(ocrS||$("ocrBox").classList.contains("on")) await ocrStop();
   $("cam").classList.add("on"); $("scanBtn").style.display="none";
   if(BD&&navigator.mediaDevices){ try{ return await startNative(); }catch(e){ await camStop(); return $("photo").click(); } }
   if(!window.Html5Qrcode){ await camStop(); return $("photo").click(); }
@@ -346,6 +358,68 @@ $("photo").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(
   const all=await photoCodes(f), v=pickZ(all);
   if(v) return onCode(v);
   msg(all.length?`<span class="warn">Ảnh không có barcode mã Z03J0… / Z03G…</span> (chỉ đọc được: ${esc([...new Set(all)].join(", "))}). Chụp gần barcode Material No. hơn.`:"Không đọc được barcode trong ảnh. Chụp gần, thẳng, đủ sáng.","bad"); };
+
+/* ---------- read the PRINTED text of the material code (OCR, backup when the barcode is torn/smudged) ----------
+   Tesseract.js runs on the phone; the result is shown for the staff to confirm before it is saved */
+const OCR_JS="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+let ocrW=null, ocrS=null, ocrT=null, ocrBusy=false, ocrLast="", ocrHit=null;
+function loadJs(u){ return new Promise((ok,bad)=>{ const x=document.createElement("script"); x.src=u; x.onload=ok; x.onerror=bad; document.head.appendChild(x); }); }
+async function ocrWorker(){
+  if(ocrW) return ocrW;
+  if(!window.Tesseract){ $("ocrSt").textContent="Đang tải bộ đọc chữ (lần đầu hơi lâu)…"; await loadJs(OCR_JS); }
+  ocrW=await Tesseract.createWorker("eng",1);
+  await ocrW.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",tessedit_pageseg_mode:"6"});
+  return ocrW;
+}
+/* fix the usual look-alike letters using the code's shape: Z 0 3 J 0 ddddd  or  Z 0 3 G xxxxxx */
+const DIG={O:"0",D:"0",Q:"0",U:"0",I:"1",L:"1",T:"7",Z:"2",S:"5",B:"8",G:"6",A:"4"};
+function ocrPick(text){
+  const t=String(text||"").toUpperCase().replace(/[^0-9A-Z]/g,"");
+  for(let i=0;i+10<=t.length;i++){
+    const w=t.slice(i,i+10).split("");
+    if(!"Z2".includes(w[0])) continue;
+    const d=c=>DIG[c]||c;
+    if(d(w[1])!=="0"||d(w[2])!=="3") continue;
+    let k=w[3]; if(k==="1"||k==="I"||k==="L") k="J"; if(k==="6"||k==="C") k="G";
+    let tail;
+    if(k==="J"){ if(d(w[4])!=="0") continue; tail="0"+w.slice(5).map(d).join(""); if(!/^0\d{5}$/.test(tail)) continue; }
+    else if(k==="G"){ tail=w.slice(4).join(""); if(!/^[0-9A-Z]{6}$/.test(tail)) continue; }
+    else continue;
+    return "Z03"+k+tail;
+  }
+  return null;
+}
+async function ocrStop(){ clearInterval(ocrT); ocrT=null; if(ocrS){ ocrS.getTracks().forEach(t=>t.stop()); ocrS=null; } $("ocrView").innerHTML=""; $("ocrBox").classList.remove("on"); $("ocrRes").hidden=true; ocrLast=""; ocrHit=null; }
+function ocrFound(v){ ocrHit=v; clearInterval(ocrT); ocrT=null; $("ocrCode").textContent=v; $("ocrRes").hidden=false; $("ocrSt").textContent=""; if(navigator.vibrate) navigator.vibrate(60); }
+async function ocrFrame(video){
+  if(ocrBusy||ocrHit||video.readyState<2) return; ocrBusy=true;
+  try{ const vw=video.videoWidth, vh=video.videoHeight, sx=vw*0.08, sw=vw*0.84, sy=vh*0.40, sh=vh*0.20, sc=Math.min(2.5,1600/sw);
+    const c=document.createElement("canvas"); c.width=sw*sc; c.height=sh*sc; const g=c.getContext("2d");
+    g.filter="grayscale(1) contrast(1.6)"; g.drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height);
+    const r=await (await ocrWorker()).recognize(c); const v=ocrPick(r.data.text);
+    if(v){ if(v===ocrLast) ocrFound(v); else { ocrLast=v; $("ocrSt").textContent="Đang đọc… giữ yên máy"; } }   // same result twice in a row → show it
+    else $("ocrSt").textContent="Đưa dòng chữ mã Z vào khung vàng, giữ thẳng và đủ sáng";
+  }catch(e){ $("ocrSt").textContent="Không tải được bộ đọc chữ – kiểm tra mạng rồi thử lại."; }
+  ocrBusy=false;
+}
+$("ocrBtn").onclick=async()=>{
+  await camStop(); $("ocrBox").classList.add("on"); $("ocrRes").hidden=true; ocrHit=null; ocrLast="";
+  $("ocrSt").textContent="Đưa dòng chữ mã Z vào khung vàng…"; ocrWorker().catch(()=>{ $("ocrSt").textContent="Không tải được bộ đọc chữ – kiểm tra mạng."; });
+  try{ ocrS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    const v=document.createElement("video"); v.setAttribute("playsinline",""); v.muted=true; v.srcObject=ocrS;
+    $("ocrView").innerHTML='<div class="aim"></div>'; $("ocrView").prepend(v); await v.play();
+    ocrT=setInterval(()=>ocrFrame(v),700);
+  }catch(e){ await ocrStop(); $("ocrPhoto").click(); }   // live camera blocked → read the text from a photo
+};
+$("ocrStop").onclick=ocrStop;
+$("ocrAgain").onclick=()=>{ const v=$("ocrView").querySelector("video"); $("ocrRes").hidden=true; ocrHit=null; ocrLast=""; $("ocrSt").textContent="Đưa dòng chữ mã Z vào khung vàng…"; if(v) ocrT=setInterval(()=>ocrFrame(v),700); else $("ocrPhoto").click(); };
+$("ocrOk").onclick=()=>{ const v=ocrHit; const keep=$("mix").checked&&mode==="in"; if(!v) return;
+  if(keep){ $("ocrAgain").click(); } else ocrStop(); onCode(v); };
+$("ocrPhoto").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  $("ocrBox").classList.add("on"); $("ocrRes").hidden=true; $("ocrSt").textContent="Đang đọc chữ trong ảnh…";
+  try{ const r=await (await ocrWorker()).recognize(f); const v=ocrPick(r.data.text);
+    if(v) ocrFound(v); else $("ocrSt").textContent="Không thấy mã Z03J0… / Z03G… trong ảnh. Chụp gần dòng chữ mã Z hơn.";
+  }catch(err){ $("ocrSt").textContent="Không tải được bộ đọc chữ – kiểm tra mạng rồi thử lại."; } };
 
 /* ---------- who is using this phone (kept on the phone, written into the log sheet) ---------- */
 function setWho(){ $("who").textContent="👤 "+(USER||"Đặt tên"); }
