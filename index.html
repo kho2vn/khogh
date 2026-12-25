@@ -106,8 +106,9 @@ main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
 #photoBtn{background:none;border:1px solid var(--line);width:100%;margin-top:8px;font-weight:700;font-size:15px}
 
 #ocrBox{display:none;margin-top:10px;border-radius:12px;overflow:hidden;background:#000;color:#fff;padding-bottom:6px}#ocrBox.on{display:block}
-#ocrView{position:relative;overflow:hidden}#ocrView video{width:100%;display:block}#ocrView .aim{position:absolute;left:8%;right:8%;top:40%;bottom:40%;border:3px solid var(--y);border-radius:8px;box-shadow:0 0 0 999px #0007;pointer-events:none}
-#ocrSt{padding:8px 10px;font-size:14px;color:#cfd6da}#ocrRes{padding:4px 10px;font-size:17px}#ocrRes b{font-size:24px;color:var(--y);letter-spacing:1px}.ocrHint{font-size:13px;color:#cfd6da}
+#ocrView{position:relative;overflow:hidden;height:84px}#ocrView video{width:100%;height:100%;object-fit:cover;display:block}#ocrView .aim{position:absolute;left:6%;right:6%;top:18%;bottom:18%;border:3px solid var(--y);border-radius:8px;box-shadow:0 0 0 999px #0006;pointer-events:none}
+#ocrSt{padding:4px 10px;font-size:13px;color:#cfd6da}#ocrRes{padding:4px 10px 0;font-size:15px}#ocrRes b{font-size:21px;color:var(--y);letter-spacing:1px}.ocrHint{font-size:12px;color:#cfd6da}
+#ocrBox{padding-bottom:6px}.ocrTop{display:flex;align-items:center;gap:6px;padding-right:6px}.ocrTop #ocrSt{flex:1}#ocrBox #ocrStop{min-height:32px;padding:0 10px;font-size:13px;font-weight:700;background:#2c343a;color:#fff;border-radius:99px;white-space:nowrap}#ocrBox .camBtns{margin-top:4px}#ocrBox .camBtns button{min-height:40px;font-size:15px}
 #ocrBox .camBtns{padding:0 8px}#ocrBox .camBtns button{color:#fff;background:#2c343a}#ocrBox #ocrOk{background:var(--y);color:#14181b}
 #cam{display:none;margin-top:10px;border-radius:12px;overflow:hidden;background:#000}
 #cam.on{display:block}
@@ -119,10 +120,10 @@ main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
   <button id="doneMix">✔ Xong pallet ghép – Lưu</button>
   <div class="row" id="kbRow" hidden><input id="code" placeholder="Gõ mã Z rồi bấm OK" autocomplete="off" enterkeyhint="done"><button id="codeOk">OK</button></div>
   <div class="acts"><button id="scanBtn">📷 Quét mã Z</button><button id="ocrBtn" type="button" title="Đọc chữ mã Z">🔤<small>Đọc chữ</small></button><button id="kbBtn" type="button" title="Gõ mã Z">⌨<small>Gõ mã</small></button></div>
-  <div id="ocrBox"><div id="ocrView"></div><div id="ocrSt">Đưa dòng chữ mã Z vào khung vàng…</div>
-    <div id="ocrRes" hidden><div>Đọc được: <b id="ocrCode"></b></div><div class="ocrHint">Nhìn lại cho đúng với phiếu rồi bấm lưu.</div>
+  <div id="ocrBox"><div id="ocrView"></div><div class="ocrTop"><div id="ocrSt">Đưa dòng chữ mã Z vào khung vàng…</div><button id="ocrStop" type="button">✕ Tắt</button></div>
+    <div id="ocrRes" hidden><div>Đọc được: <b id="ocrCode"></b> <span class="ocrHint">– so lại với phiếu</span></div>
       <div class="camBtns"><button id="ocrOk" type="button" style="background:var(--y);color:#14181b">✔ Đúng – lưu</button><button id="ocrAgain" type="button">Đọc lại</button></div></div>
-    <div class="camBtns"><button id="ocrStop" type="button">Tắt</button></div></div>
+  </div>
   <div id="cam"><div id="reader"></div><div class="camBtns"><button id="torch" type="button" style="display:none">🔦 Bật đèn</button><button id="camStop" type="button">Tắt camera</button></div></div>
   <input type="file" id="photo" accept="image/*" capture="environment" hidden>
   <input type="file" id="ocrPhoto" accept="image/*" capture="environment" hidden>
@@ -255,11 +256,11 @@ $("pad").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const x
 
 /* ---------- messages / log ---------- */
 /* success: big "ĐÃ LƯU" banner, one short line, a buzz – staff see at a glance it is in the system */
-function done(title,line,warn){ msg(`<div class="dn">✔ ${title} – ĐÃ LƯU</div><div class="dl">${line}</div>${warn?`<div class="dw">${esc(warn)}</div>`:""}${LOG[0]&&LOG[0].undo?'<button class="undoQ" type="button">↶ Hoàn tác thao tác này</button>':""}`,"ok"); const q=$("msg").querySelector(".undoQ"); if(q) q.onclick=()=>{ const u=$("undo"); if(u) u.click(); }; if(navigator.vibrate) navigator.vibrate([80,60,80]); }
+function done(title,line,warn){ msg(`<div class="dn">✔ ${title} – ĐÃ LƯU</div><div class="dl">${line}</div>${warn?`<div class="dw">${esc(warn)}</div>`:""}${LOG[0]&&LOG[0].undo?'<button class="undoQ" type="button">↶ Hủy thao tác này</button>':""}`,"ok"); const q=$("msg").querySelector(".undoQ"); if(q) q.onclick=()=>{ const u=$("undo"); if(u) u.click(); }; if(navigator.vibrate) navigator.vibrate([80,60,80]); }
 function msg(h,cls){ const m=$("msg"); m.className=cls||""; m.innerHTML=h||""; m.hidden=!h; if(typeof drawStep==="function") drawStep(); }
 const LOG=[];
-function drawLog(){ $("logList").innerHTML=LOG.length?LOG.slice(0,20).map((l,i)=>`<div class="it"><span>${l.t}</span><span>${esc(l.txt)}</span>${i===0&&l.undo?'<button id="undo">Hoàn tác</button>':""}</div>`).join(""):"Chưa có thao tác.";
-  const u=$("undo"); if(u) u.onclick=async()=>{ const l=LOG.shift(); l.undo=null; try{ await l.undo0(); msg("Đã hoàn tác: "+esc(l.txt)); }catch(e){ msg("Không hoàn tác được.","bad"); } drawLog(); }; }
+function drawLog(){ $("logList").innerHTML=LOG.length?LOG.slice(0,20).map((l,i)=>`<div class="it"><span>${l.t}</span><span>${esc(l.txt)}</span>${i===0&&l.undo?'<button id="undo">Hủy</button>':""}</div>`).join(""):"Chưa có thao tác.";
+  const u=$("undo"); if(u) u.onclick=async()=>{ const l=LOG.shift(); l.undo=null; try{ await l.undo0(); msg("Đã hủy: "+esc(l.txt)); }catch(e){ msg("Không hủy được, thử lại.","bad"); } drawLog(); }; }
 function logU(txt,undo){ LOG.unshift({t:new Date().toTimeString().slice(0,5),txt,undo:1,undo0:undo}); drawLog(); }
 
 /* ---------- what to do next (one short line above the lane) ---------- */
@@ -464,12 +465,13 @@ async function ocrStop(){ clearInterval(ocrT); ocrT=null; if(ocrS){ ocrS.getTrac
 function ocrFound(v){ ocrHit=v; clearInterval(ocrT); ocrT=null; $("ocrCode").textContent=v; $("ocrRes").hidden=false; $("ocrSt").textContent=""; if(navigator.vibrate) navigator.vibrate(60); }
 async function ocrFrame(video){
   if(ocrBusy||ocrHit||video.readyState<2) return; ocrBusy=true;
-  try{ const vw=video.videoWidth, vh=video.videoHeight, sx=vw*0.08, sw=vw*0.84, sy=vh*0.40, sh=vh*0.20, sc=Math.min(2.5,1600/sw);
+  try{ const vw=video.videoWidth, vh=video.videoHeight, ew=video.clientWidth||vw, eh=video.clientHeight||vh, k=Math.max(ew/vw,eh/vh), visW=ew/k, visH=eh/k, ox=(vw-visW)/2, oy=(vh-visH)/2;
+    const sx=ox+visW*0.05, sw=visW*0.90, sy=oy+visH*0.15, sh=visH*0.70, sc=Math.min(2.5,1600/sw);
     const c=document.createElement("canvas"); c.width=sw*sc; c.height=sh*sc; const g=c.getContext("2d");
     g.filter="grayscale(1) contrast(1.6)"; g.drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height);
     const r=await (await ocrWorker()).recognize(c); const v=ocrPick(r.data.text);
     if(v){ if(v===ocrLast) ocrFound(v); else { ocrLast=v; $("ocrSt").textContent="Đang đọc… giữ yên máy"; } }   // same result twice in a row → show it
-    else $("ocrSt").textContent="Đưa dòng chữ mã Z vào khung vàng, giữ thẳng và đủ sáng";
+    else $("ocrSt").textContent="Đưa dòng chữ mã Z vào khung vàng, giữ thẳng";
   }catch(e){ $("ocrSt").textContent="Không tải được bộ đọc chữ – kiểm tra mạng rồi thử lại."; }
   ocrBusy=false;
 }
