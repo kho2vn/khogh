@@ -31,13 +31,13 @@ header h1 b{color:var(--y)}
 #nameBox button{width:100%;background:var(--y);color:#14181b;font-weight:800;font-size:18px}
 header a{color:#fff;font-size:13px;font-weight:700;text-decoration:none;border:1px solid #fff5;border-radius:10px;padding:7px 10px;white-space:nowrap}
 main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);padding:5px;border-radius:14px;border:1px solid var(--line);max-width:536px;margin:8px auto 0}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--card);padding:5px;border-radius:14px;border:1px solid var(--line);max-width:536px;margin:8px auto 0}
 #top .tabs{margin:8px 12px 6px}@media(min-width:560px){#top .tabs{margin:8px auto 6px}}
-.tabs button{background:none;font-weight:800;font-size:17px}
+.tabs button{background:none;font-weight:800;font-size:15px;padding:0 2px;white-space:nowrap}
 .tabs button.on{background:#14181b;color:var(--y)}
 </style>
 <div id="top"><header><h1>Kho FG · <b>Nhập xuất</b></h1><button id="who" type="button">👤 —</button><span id="net">Đang kết nối…</span></header>
-<div class="tabs" id="tabs"><button data-m="in" class="on">📥 Nhập</button><button data-m="out">📤 Xuất</button><button data-m="mv">🔁 Chuyển</button></div></div>
+<div class="tabs" id="tabs"><button data-m="in" class="on">📥 Nhập</button><button data-m="out">📤 Xuất</button><button data-m="mv">🔁 Chuyển</button><button data-m="find">🔍 Tra cứu</button></div></div>
 <div id="nameBox"><div><b style="font-size:18px">Tên người làm</b><div style="font-size:14px;color:var(--mut)">Ghi kèm mọi thao tác vào nhật ký. Chỉ nhập 1 lần trên máy này.</div><input id="nameIn" maxlength="30" placeholder="VD: Nam ca 1" autocomplete="off"><button id="nameOk" type="button">Lưu</button></div></div>
 <main>
 
@@ -86,6 +86,31 @@ main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
     <div class="pad" id="pad"></div>
   </div>
   <label id="mixRow"><input type="checkbox" id="mix"> Pallet ghép (1 pallet nhiều mã)</label>
+</section>
+<style>
+#findCard{display:none}body.find #findCard{display:block}body.find #laneCard,body.find #pickCard,body.find #msg{display:none!important}
+#fqRow{display:flex;gap:8px}#fq{flex:1;font:inherit;font-size:17px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-transform:uppercase}
+#fqRow button{background:#14181b;color:#fff;padding:0 16px;font-weight:800}
+.fh{font-size:13px;color:var(--mut);font-weight:700;margin:12px 0 6px}
+#fBands{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#fBands button{background:light-dark(#eef0ec,#252b30);font-weight:800;font-size:19px;min-height:44px}#fBands button.on{background:var(--y);color:#14181b}
+#fRes{margin-top:10px}
+.ftitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 0 8px}.ftitle b{font-size:22px;letter-spacing:.02em}.ftitle span{font-size:13px;color:var(--mut);font-weight:700;text-align:right}
+.lt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lt button{background:light-dark(#eef0ec,#252b30);min-height:58px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;border:2px solid transparent}
+.lt button b{font-size:18px}.lt button small{font-size:11px;font-weight:700;color:var(--mut)}
+.lt button.has{background:light-dark(#fff6d6,#3a3112);border-color:#f5b80066}.lt button.full{border-color:var(--bad)}.lt button.emp{opacity:.55}
+.lr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:light-dark(#f6f7f4,#20262a);padding:10px 12px;margin-top:6px;min-height:54px}
+.lr .ln{font-size:22px;font-weight:800;min-width:56px}.lr .inf{flex:1;font-size:14px}.lr .inf small{display:block;color:var(--mut);font-size:12px}.lr .go{color:var(--mut);font-size:18px}
+.lr.first{outline:2px solid var(--y)}
+.back{min-height:36px;padding:0 12px;font-size:13px;font-weight:700;background:light-dark(#eef0ec,#252b30);margin-bottom:6px}
+.fempty{color:var(--mut);font-size:14px;padding:8px 2px}
+</style>
+<section class="card" id="findCard">
+  <div class="fh" style="margin-top:0">Tìm theo mã Z (quét, đọc chữ, hoặc gõ vài số cuối) hoặc theo làn</div>
+  <div id="fqRow"><input id="fq" placeholder="VD: Z03J068562 · 68562 · B13" autocomplete="off" enterkeyhint="search"><button id="fqGo" type="button">Tìm</button></div>
+  <div class="fh">Hoặc xem cả dãy</div>
+  <div id="fBands"></div>
+  <div id="fRes"></div>
 </section>
 
 <style>
@@ -215,13 +240,13 @@ function drawPicker(){
 }
 function refreshLane(){
   const k=laneKey(), L=k&&LANES[k], pre=mode==="mv"?`<i>${st.from?"mới":"cũ"}</i>`:"";
-  if(!band){ $("laneShow").innerHTML=pre+"—"; $("laneZone").textContent=""; $("laneSub").textContent=""; drawStock(); return; }
-  if(!L){ $("laneShow").innerHTML=pre+band+(esc(num)||"…"); $("laneZone").textContent=""; $("laneSub").textContent=num?"Không có làn này":""; drawStock(); return; }
+  if(!band){ $("laneShow").innerHTML=pre+"—"; $("laneZone").textContent=""; $("laneSub").textContent=""; drawStock(); if(mode==="find") fShow(); return; }
+  if(!L){ $("laneShow").innerHTML=pre+band+(esc(num)||"…"); $("laneZone").textContent=""; $("laneSub").textContent=num?"Không có làn này":""; drawStock(); if(mode==="find") fShow(); return; }
   const u=laneUsed(k), cap=L.cells.length;
   $("laneShow").innerHTML=pre+laneTxt(k);
   $("laneZone").innerHTML=`<span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZC[L.z]||"#999"};margin-right:6px"></span>${esc(L.z)}`;
   $("laneSub").textContent=`${u}/${cap} pallet · ${laneCodes(k).length} mã${u>=cap?" · ĐẦY":""}`;
-  drawStock(); if(typeof drawStep==="function") drawStep();
+  drawStock(); if(typeof drawStep==="function") drawStep(); if(mode==="find"&&typeof fShow==="function") fShow();
 }
 /* ---------- "Xem tồn": what is in the chosen lane (or in every lane of the chosen band) ---------- */
 var stkOn=false;
@@ -266,7 +291,7 @@ function logU(txt,undo){ LOG.unshift({t:new Date().toTimeString().slice(0,5),txt
 /* ---------- what to do next (one short line above the lane) ---------- */
 function drawStep(){ const k=laneKey(), mix=$("mix").checked;
   $("step").innerHTML = mode==="in" ? (mix?"Pallet ghép: <b>chọn làn</b> → <b>quét từng mã</b> → bấm <b>Xong</b>":(k?"Bước 2: <b>quét mã Z</b> (nút vàng bên dưới)":"Bước 1: <b>chọn làn</b> sẽ đặt pallet"))
-    : mode==="out" ? "<b>Quét mã Z</b> cần xuất → bấm vào <b>làn đã lấy</b>"
+    : mode==="find" ? "" : mode==="out" ? "<b>Quét mã Z</b> cần xuất → bấm vào <b>làn đã lấy</b>"
     : (!st.from?"Bước 1: chọn <b>làn cũ</b>":!st.code?"Bước 2: <b>quét mã</b> cần chuyển":"Bước 3: chọn <b>làn mới</b>"); }
 $("pickTgl").onclick=()=>$("pickCard").classList.remove("collapsed");
 $("kbBtn").onclick=()=>{ const r=$("kbRow"), on=r.hidden; r.hidden=!on; $("kbBtn").classList.toggle("on",on); if(on) $("code").focus(); };
@@ -277,10 +302,56 @@ document.addEventListener("keydown",e=>{ const a=document.activeElement; if(a&&(
   if(e.key==="Enter"){ if(gunBuf.length>=6){ e.preventDefault(); onCode(gunBuf); } gunBuf=""; return; }
   if(e.key.length===1) gunBuf+=e.key; });
 
+/* ---------- Tra cứu: mã Z đang ở làn nào · làn/dãy đang có mã gì ---------- */
+let fBand="";
+const normLane=t=>{ const m=String(t||"").toUpperCase().replace(/\s/g,"").match(/^([A-F])0*(\d{1,2})$/); if(!m) return null; const k=m[1]+pad2(+m[2]); return LANES[k]?k:null; };
+function fCodeView(v){ const rows=PAL.filter(p=>p.item===v), info=mcInfo(v);
+  const by={}; rows.forEach(p=>{ const o=by[p.lane]||(by[p.lane]={cells:new Set(),d:p.date||""}); o.cells.add(p.cell); if(String(p.date||"")<o.d) o.d=p.date||""; });
+  const ls=Object.entries(by).sort((a,b)=>String(a[1].d).localeCompare(String(b[1].d)));
+  return `<div class="ftitle"><b>${esc(v)}</b><span>${esc(zoneTxt(info.zone))}${info.cust?" · "+esc(info.cust):""}</span></div>`+
+    (ls.length?`<div class="fh" style="margin:0">Có ${rows.length} pallet ở ${ls.length} làn · làn nhập cũ nhất ở trên</div>`+ls.map(([l,o],i)=>`<button class="lr${i?"":" first"}" data-k="${l}"><span class="ln">${laneTxt(l)}</span><span class="inf">${o.cells.size} pallet · nhập ${dTxt(o.d)}<small>${esc(LANES[l].z)}${i?"":" · lấy trước"}</small></span><span class="go">›</span></button>`).join("")
+      :`<div class="fempty">Mã này hiện không có trong kho.</div>`); }
+function fLaneView(k){ const rows=laneRows(k), u=laneUsed(k), cap=LANES[k].cells.length;
+  return `${fBand?`<button class="back" data-b="${fBand}">‹ Dãy ${fBand}</button>`:""}<div class="ftitle"><b>Làn ${laneTxt(k)}</b><span>${esc(LANES[k].z)} · ${u}/${cap} pallet</span></div>`+
+    (rows.length?rows.map((r,i)=>`<button class="lr" data-c="${esc(r.item)}"><span class="inf"><b style="font-size:17px">${esc(r.item)}</b><small>${esc(zoneTxt(mcInfo(r.item).zone))}${r.mix?" · pallet ghép":""}</small></span><span class="inf" style="flex:0 0 auto;text-align:right">${r.cells.size} pallet<small>nhập ${dTxt(r.date)}</small></span></button>`).join("")
+      :`<div class="fempty">Làn này đang trống.</div>`); }
+function fBandView(b){ const ks=Object.keys(LANES).filter(x=>x[0]===b).sort((x,y)=>LANES[x].n-LANES[y].n);
+  const nUsed=ks.filter(x=>lanePal(x).length).length;
+  return `<div class="ftitle"><b>Dãy ${b}</b><span>${nUsed}/${ks.length} làn có hàng · bấm làn để xem mã</span></div><div class="lt">${ks.map(x=>{ const u=laneUsed(x), c=LANES[x].cells.length, n=laneCodes(x).length;
+    return `<button data-k="${x}" class="${n?"has":"emp"}${u>=c?" full":""}"><b>${laneTxt(x)}</b><small>${n?n+" mã · "+u+"/"+c:"trống"}</small></button>`; }).join("")}</div>`; }
+let fView=null;   // remembers what is on screen so it refreshes when stock changes
+function fShow(view){ fView=view||fView; if(!fView) { $("fRes").innerHTML=""; return; }
+  const [t,x]=fView; let h="";
+  if(t==="code") h=fCodeView(x);
+  else if(t==="lane") h=fLaneView(x);
+  else if(t==="band") h=fBandView(x);
+  else if(t==="list") h=`<div class="fh" style="margin:0">${x.length} mã có chứa "${esc(fView[2])}" – bấm để xem</div>`+x.map(c=>`<button class="lr" data-c="${esc(c)}"><span class="inf"><b style="font-size:17px">${esc(c)}</b><small>${PAL.filter(p=>p.item===c).length} pallet · ${[...new Set(PAL.filter(p=>p.item===c).map(p=>laneTxt(p.lane)))].join(", ")}</small></span><span class="go">›</span></button>`).join("");
+  else h=`<div class="fempty">${esc(x)}</div>`;
+  $("fRes").innerHTML=h;
+  [...$("fBands").children].forEach(b=>b.classList.toggle("on",b.dataset.b===fBand)); }
+function fSearch(q){ q=String(q||"").toUpperCase().replace(/[^0-9A-Z]/g,""); if(!q) return;
+  const k=normLane(q); if(k){ fBand=k[0]; return fShow(["lane",k]); }
+  const z=zOf(q); if(z){ fBand=""; return fShow(["code",z]); }
+  if(/^[A-F]$/.test(q)){ fBand=q; return fShow(["band",q]); }
+  const hits=[...new Set(PAL.map(p=>p.item))].filter(c=>c.includes(q)).sort();
+  fBand="";
+  if(hits.length===1) return fShow(["code",hits[0]]);
+  if(hits.length) return fShow(["list",hits.slice(0,30),q]);
+  fShow(["msg",`Không tìm thấy "${q}" trong kho.`]); }
+$("fBands").innerHTML="ABCDEF".split("").map(b=>`<button data-b="${b}" type="button">${b}</button>`).join("");
+$("fBands").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; fBand=b.dataset.b; fShow(["band",fBand]); };
+$("fqGo").onclick=()=>{ fSearch($("fq").value); $("fq").blur(); };
+$("fq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ fSearch($("fq").value); $("fq").blur(); } });
+$("fRes").onclick=e=>{ const t=e.target.closest("[data-k],[data-c],[data-b]"); if(!t) return;
+  if(t.dataset.k){ fBand=t.dataset.k[0]; fShow(["lane",t.dataset.k]); }
+  else if(t.dataset.c) fShow(["code",t.dataset.c]);
+  else if(t.dataset.b){ fBand=t.dataset.b; fShow(["band",fBand]); }
+  $("findCard").scrollIntoView({block:"start",behavior:"smooth"}); };
+
 /* ---------- flows ---------- */
 function reset(keepLane){ st={mix:[]}; if(!keepLane){ band="";num=""; drawPicker(); } refreshLane();
   $("doneMix").style.display=mode==="in"&&$("mix").checked?"block":"none"; $("mixRow").style.display=mode==="in"?"flex":"none";
-  $("pickCard").classList.toggle("collapsed",mode==="out"); drawStep();
+  $("pickCard").classList.toggle("collapsed",mode==="out"); document.body.classList.toggle("find",mode==="find"); drawStep();
   if(!keepLane) msg(""); }
 $("tabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mode=b.dataset.m; [...$("tabs").children].forEach(x=>x.classList.toggle("on",x===b)); reset(); };
 $("mix").onchange=()=>{ reset(true); if($("mix").checked) drawMix(); else msg(""); };   // keep the lane already chosen
@@ -311,6 +382,7 @@ async function onCode(raw){
   const v=zOf(raw);
   if(!v){ if(isSO(r)) return msg(`<span class="warn">${esc(r)} là barcode S/O.</span> Hãy quét barcode <b>Material No.</b> (mã Z).`,"bad");
     return msg(`<span class="warn">Đọc được "${esc(r)}" – không phải mã Z.</span> Quét lại đúng barcode <b>Material No.</b>`,"bad"); }
+  if(mode==="find"){ $("fq").value=v; fBand=""; fShow(["code",v]); if(navigator.vibrate) navigator.vibrate(40); return; }
   const k=laneKey();
   if(mode==="in"){
     if($("mix").checked){ if(st.mix.includes(v)) return drawMix(`Mã ${esc(v)} đã có trong pallet.`); st.mix.push(v); return drawMix(); }
