@@ -325,7 +325,7 @@ function fShow(view){ fView=view||fView; if(!fView) { $("fRes").innerHTML=""; re
   if(t==="code") h=fCodeView(x);
   else if(t==="lane") h=fLaneView(x);
   else if(t==="band") h=fBandView(x);
-  else if(t==="list") h=`<div class="fh" style="margin:0">${x.length} mã có chứa "${esc(fView[2])}" – bấm để xem</div>`+x.map(c=>`<button class="lr" data-c="${esc(c)}"><span class="inf"><b style="font-size:17px">${esc(c)}</b><small>${PAL.filter(p=>p.item===c).length} pallet · ${[...new Set(PAL.filter(p=>p.item===c).map(p=>laneTxt(p.lane)))].join(", ")}</small></span><span class="go">›</span></button>`).join("");
+  else if(t==="list") h=`<div class="fh" style="margin:0">${x.length>=30?"30+":x.length} mã có "${esc(fView[2])}" – bấm để xem</div>`+x.map(c=>`<button class="lr" data-c="${esc(c)}"><span class="inf"><b style="font-size:17px">${esc(c)}</b><small>${(n=>n?n+" pallet · làn "+[...new Set(PAL.filter(p=>p.item===c).map(p=>laneTxt(p.lane)))].join(", "):"không có trong kho")(PAL.filter(p=>p.item===c).length)}</small></span><span class="go">›</span></button>`).join("");
   else h=`<div class="fempty">${esc(x)}</div>`;
   $("fRes").innerHTML=h;
   [...$("fBands").children].forEach(b=>b.classList.toggle("on",b.dataset.b===fBand)); }
@@ -333,11 +333,17 @@ function fSearch(q){ q=String(q||"").toUpperCase().replace(/[^0-9A-Z]/g,""); if(
   const k=normLane(q); if(k){ fBand=k[0]; return fShow(["lane",k]); }
   const z=zOf(q); if(z){ fBand=""; return fShow(["code",z]); }
   if(/^[A-F]$/.test(q)){ fBand=q; return fShow(["band",q]); }
-  const hits=[...new Set(PAL.map(p=>p.item))].filter(c=>c.includes(q)).sort();
   fBand="";
+  if(q.length<3) return fShow(["msg","Gõ ít nhất 3 số cuối của mã Z."]);
+  const end=c=>c.endsWith(q), has=c=>c.includes(q);
+  const stock=[...new Set(PAL.map(p=>p.item))];
+  let hits=stock.filter(end); if(!hits.length) hits=stock.filter(has);          // ưu tiên mã đang có trong kho, khớp số cuối
   if(hits.length===1) return fShow(["code",hits[0]]);
-  if(hits.length) return fShow(["list",hits.slice(0,30),q]);
-  fShow(["msg",`Không tìm thấy "${q}" trong kho.`]); }
+  if(hits.length) return fShow(["list",hits.sort().slice(0,30),q]);
+  let cat=Object.keys(MC).filter(end); if(!cat.length) cat=Object.keys(MC).filter(has);   // không có trong kho → tìm trong danh mục Raw_MC
+  if(cat.length===1) return fShow(["code",cat[0]]);
+  if(cat.length) return fShow(["list",cat.sort().slice(0,30),q]);
+  fShow(["msg",`Không tìm thấy mã nào có "${q}".`]); }
 $("fBands").innerHTML="ABCDEF".split("").map(b=>`<button data-b="${b}" type="button">${b}</button>`).join("");
 $("fBands").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; fBand=b.dataset.b; fShow(["band",fBand]); };
 $("fqGo").onclick=()=>{ fSearch($("fq").value); $("fq").blur(); };
@@ -379,10 +385,10 @@ async function onLane(k){
 function zOf(raw){ const t=String(raw||"").toUpperCase(), m=t.match(/Z[0-9A-Z]{9}/); return m?m[0]:null; }
 async function onCode(raw){
   const r=String(raw||"").toUpperCase().replace(/[^0-9A-Z]/g,""); if(!r) return;
+  if(mode==="find"){ const z=zOf(raw)||r; $("fq").value=z; fSearch(z); if(navigator.vibrate) navigator.vibrate(40); return; }
   const v=zOf(raw);
   if(!v){ if(isSO(r)) return msg(`<span class="warn">${esc(r)} là barcode S/O.</span> Hãy quét barcode <b>Material No.</b> (mã Z).`,"bad");
     return msg(`<span class="warn">Đọc được "${esc(r)}" – không phải mã Z.</span> Quét lại đúng barcode <b>Material No.</b>`,"bad"); }
-  if(mode==="find"){ $("fq").value=v; fBand=""; fShow(["code",v]); if(navigator.vibrate) navigator.vibrate(40); return; }
   const k=laneKey();
   if(mode==="in"){
     if($("mix").checked){ if(st.mix.includes(v)) return drawMix(`Mã ${esc(v)} đã có trong pallet.`); st.mix.push(v); return drawMix(); }
