@@ -405,6 +405,7 @@ async function putIn(code,k){
   try{ const r=await store.addMany(k,[{item:code,zone:L.z,cust:mcInfo(code).cust||""}]); const ids=r.recs.map(x=>x.id);
     logU(`NHẬP ${code} → ${laneTxt(k)}`,()=>store.del(ids,"undoIn")); st.code=null;
     done("ĐÃ NHẬP",`${esc(code)} → ${laneTxt(k)}`,nw&&n>=SO_MAX?`Làn đã quá ${SO_MAX} mã`:"");
+    band=""; num=""; drawPicker();   // mỗi pallet chọn lại làn, tránh ghi nhầm vào làn cũ
   }catch(e){ msg(String(e&&e.message)==="full"?'<span class="warn">Làn vừa đầy (máy khác vừa xếp).</span> Chọn làn khác.':"Không ghi được, thử lại.","bad"); }
   refreshLane();
 }
@@ -414,7 +415,7 @@ $("doneMix").onclick=async()=>{ const k=laneKey(); if(!k) return drawMix('<span 
   const cell=laneFree(k); if(!cell) return drawMix('<span class="warn">Làn đã đầy.</span>');
   try{ const r=await store.addMany(k,st.mix.map(c=>({item:c,zone:LANES[k].z,cust:mcInfo(c).cust||"",note:"Pallet ghép"}))); const ids=r.recs.map(x=>x.id);
     logU(`NHẬP pallet ghép ${st.mix.length} mã → ${laneTxt(k)}`,()=>store.del(ids,"undoIn")); const n=st.mix.length; st.mix=[];
-    done("ĐÃ NHẬP",`Pallet ghép ${n} mã → ${laneTxt(k)}`); }catch(e){ msg(String(e&&e.message)==="full"?'<span class="warn">Làn vừa đầy (máy khác vừa xếp).</span> Chọn làn khác.':"Không ghi được, thử lại.","bad"); }
+    done("ĐÃ NHẬP",`Pallet ghép ${n} mã → ${laneTxt(k)}`); band=""; num=""; drawPicker(); }catch(e){ msg(String(e&&e.message)==="full"?'<span class="warn">Làn vừa đầy (máy khác vừa xếp).</span> Chọn làn khác.':"Không ghi được, thử lại.","bad"); }
   refreshLane(); };
 async function outFrom(k){
   const rows=PAL.filter(p=>p.item===st.code&&p.lane===k).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -434,7 +435,7 @@ async function moveTo(k){
   const old={lane:r.lane,zone:r.zone};
   try{ await store.move(r.id,k,L.z); logU(`CHUYỂN ${r.item}: ${laneTxt(old.lane)} → ${laneTxt(k)}`,()=>store.move(r.id,old.lane,old.zone,true));
     done("ĐÃ CHUYỂN",`${esc(r.item)}: ${laneTxt(old.lane)} → ${laneTxt(k)}`); }catch(e){ msg(String(e&&e.message)==="full"?'<span class="warn">Làn vừa đầy (máy khác vừa xếp).</span> Chọn làn khác.':"Không ghi được, thử lại.","bad"); }
-  st={mix:[]}; refreshLane();
+  st={mix:[]}; band=""; num=""; drawPicker(); refreshLane();
 }
 
 /* ---------- input: keyboard / Bluetooth scanner, live camera, photo ---------- */
