@@ -272,7 +272,11 @@ function find(q){ q=String(q||"").toUpperCase().replace(/[^0-9A-Z]/g,""); if(!q)
   $("fres").innerHTML=hits.slice(0,20).map(c=>{ const by={}; PAL.filter(p=>p.item===c).forEach(p=>{ const o=by[p.lane]||(by[p.lane]={n:new Set(),d:p.date}); o.n.add(p.cell); if(String(p.date)<String(o.d)) o.d=p.date; });
     return `<div class="r"><b>${esc(c)}</b>: ${Object.entries(by).sort((a,b)=>String(a[1].d).localeCompare(String(b[1].d))).map(([l,o])=>`${laneTxt(l)} (${o.n.size})`).join(", ")}</div>`; }).join(""); }
 $("fgo").onclick=()=>find($("fq").value);
-$("fq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ find($("fq").value); $("fq").blur(); } });
+$("fq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ clearTimeout(fqT); find($("fq").value); $("fq").blur(); } });
+let fqT=0;   // tự tìm khi gõ đủ, không cần Enter (xong tự trả lại cho máy bắn)
+$("fq").addEventListener("input",()=>{ clearTimeout(fqT); const q=$("fq").value.toUpperCase().replace(/[^0-9A-Z]/g,"");
+  if(/^Z[0-9A-Z]{9}$/.test(q)){ find(q); $("fq").blur(); return; }
+  if(/^[A-F]\d{1,2}$/.test(q)||q.length>=3) fqT=setTimeout(()=>{ find(q); $("fq").blur(); },900); });
 
 /* ---------- tên trạm ---------- */
 function setWho(){ $("who").textContent="🖥 "+(NAME||"Đặt tên trạm"); }
