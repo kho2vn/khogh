@@ -18,10 +18,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offs
 </head>
 <body>
 <style>
-header{background:#14181b;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
-header h1{font-size:19px;margin:0;font-weight:800;flex:1}
+header{background:#14181b;color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px}
+#top{position:sticky;top:0;z-index:6;background:var(--bg)}
+header h1{font-size:18px;margin:0;font-weight:800;flex:1;white-space:nowrap}
 header h1 b{color:var(--y)}
-#net{font-size:12px;padding:3px 8px;border-radius:99px;background:#2c343a;white-space:nowrap}
+#net{font-size:12px;padding:4px 8px;border-radius:99px;background:#2c343a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
 #who{min-height:34px;background:#2c343a;color:#fff;font-size:13px;font-weight:700;padding:0 10px;border-radius:99px;white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
 #nameBox{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
 #nameBox.on{display:flex}
@@ -29,15 +30,16 @@ header h1 b{color:var(--y)}
 #nameBox input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:10px 0}
 #nameBox button{width:100%;background:var(--y);color:#14181b;font-weight:800;font-size:18px}
 header a{color:#fff;font-size:13px;font-weight:700;text-decoration:none;border:1px solid #fff5;border-radius:10px;padding:7px 10px;white-space:nowrap}
-main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);padding:5px;border-radius:14px;border:1px solid var(--line)}
+main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);padding:5px;border-radius:14px;border:1px solid var(--line);max-width:536px;margin:8px auto 0}
+#top .tabs{margin:8px 12px 6px}@media(min-width:560px){#top .tabs{margin:8px auto 6px}}
 .tabs button{background:none;font-weight:800;font-size:17px}
 .tabs button.on{background:#14181b;color:var(--y)}
 </style>
-<header><h1>Kho FG · <b>Nhập xuất</b></h1><button id="who" type="button">👤 —</button><span id="net">Đang kết nối…</span></header>
+<div id="top"><header><h1>Kho FG · <b>Nhập xuất</b></h1><button id="who" type="button">👤 —</button><span id="net">Đang kết nối…</span></header>
+<div class="tabs" id="tabs"><button data-m="in" class="on">📥 Nhập</button><button data-m="out">📤 Xuất</button><button data-m="mv">🔁 Chuyển</button></div></div>
 <div id="nameBox"><div><b style="font-size:18px">Tên người làm</b><div style="font-size:14px;color:var(--mut)">Ghi kèm mọi thao tác vào nhật ký. Chỉ nhập 1 lần trên máy này.</div><input id="nameIn" maxlength="30" placeholder="VD: Nam ca 1" autocomplete="off"><button id="nameOk" type="button">Lưu</button></div></div>
 <main>
-<div class="tabs" id="tabs"><button data-m="in" class="on">Nhập</button><button data-m="out">Xuất</button><button data-m="mv">Chuyển</button></div>
 
 <style>
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
@@ -61,26 +63,48 @@ main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
 .bands button{background:light-dark(#eef0ec,#252b30);font-weight:800;font-size:20px}
 .bands button.on{background:var(--y);color:#14181b}
 .pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
-.pad button{background:light-dark(#eef0ec,#252b30);font-weight:800;font-size:20px;min-height:50px}
+.pad button{background:light-dark(#eef0ec,#252b30);font-weight:800;font-size:21px;min-height:48px}
+.bands{margin-top:0}
+#step{font-size:13px;font-weight:700;color:var(--mut);margin-bottom:2px}#step b{color:var(--ink)}
+#pickTgl{display:none;width:100%;background:none;border:1px dashed var(--line);font-weight:700;color:var(--mut);min-height:42px}
+#pickCard.collapsed #picker{display:none}#pickCard.collapsed #pickTgl{display:block}
+#pickCard{padding:10px}
 #mixRow{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:700}
 #mixRow input{width:24px;height:24px;accent-color:var(--y)}
 </style>
 <section class="card" id="laneCard">
+  <div id="step"></div>
   <div class="lrow"><div id="laneShow">—</div><div id="laneZone"></div></div>
   <div class="subrow"><div id="laneSub"></div><button id="stkBtn" type="button">📋 Xem tồn</button></div>
   <div id="stk" hidden></div>
-  <div class="bands" id="bands"></div>
-  <div class="pad" id="pad"></div>
+</section>
+<div id="msg" hidden></div>
+<section class="card" id="pickCard">
+  <button id="pickTgl" type="button">⌨ Chọn làn bằng tay</button>
+  <div id="picker">
+    <div class="bands" id="bands"></div>
+    <div class="pad" id="pad"></div>
+  </div>
   <label id="mixRow"><input type="checkbox" id="mix"> Pallet ghép (1 pallet nhiều mã)</label>
 </section>
 
 <style>
-#scanBtn{width:100%;background:var(--y);color:#14181b;font-weight:800;font-size:21px;min-height:64px;margin-top:2px}
+#actBar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px #0002}
+#actBar{display:flex;flex-direction:column}#actBar>*{max-width:536px;width:100%;margin-left:auto;margin-right:auto}
+#cam,#ocrBox{order:1}#doneMix{order:2}#kbRow{order:3}.acts{order:4}
+.acts{display:flex;gap:8px}
+#scanBtn{flex:1;background:var(--y);color:#14181b;font-weight:800;font-size:21px;min-height:60px}
+.acts button:not(#scanBtn){width:64px;background:light-dark(#eef0ec,#252b30);font-size:22px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.acts button small{font-size:11px;font-weight:700}
+#kbBtn.on{background:#14181b;color:var(--y)}
+#kbRow{margin:0 auto 8px}#kbRow[hidden]{display:none}
+#cam,#ocrBox{max-height:62vh;overflow:auto}
+#cam.on,#ocrBox.on{margin:0 auto 8px}
 .row{display:flex;gap:8px;margin-top:8px}
 .row input{flex:1;font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-transform:uppercase}
 .row button{background:#14181b;color:#fff;padding:0 16px;font-weight:800}
 #photoBtn{background:none;border:1px solid var(--line);width:100%;margin-top:8px;font-weight:700;font-size:15px}
-#ocrBtn{width:100%;background:none;border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:16px;margin-top:8px}
+
 #ocrBox{display:none;margin-top:10px;border-radius:12px;overflow:hidden;background:#000;color:#fff;padding-bottom:6px}#ocrBox.on{display:block}
 #ocrView{position:relative;overflow:hidden}#ocrView video{width:100%;display:block}#ocrView .aim{position:absolute;left:8%;right:8%;top:40%;bottom:40%;border:3px solid var(--y);border-radius:8px;box-shadow:0 0 0 999px #0007;pointer-events:none}
 #ocrSt{padding:8px 10px;font-size:14px;color:#cfd6da}#ocrRes{padding:4px 10px;font-size:17px}#ocrRes b{font-size:24px;color:var(--y);letter-spacing:1px}.ocrHint{font-size:13px;color:#cfd6da}
@@ -89,24 +113,24 @@ main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
 #cam.on{display:block}
 .camBtns{display:flex;gap:6px;margin-top:6px}.camBtns button{flex:1;background:#2c343a;color:#fff;font-weight:700}
 #reader{position:relative;overflow:hidden}#reader .aim{position:absolute;left:4%;right:4%;top:32%;bottom:32%;border:3px solid var(--y);border-radius:8px;box-shadow:0 0 0 999px #0006;pointer-events:none}
-#doneMix{display:none;width:100%;background:#14181b;color:var(--y);font-weight:800;font-size:18px;margin-top:10px}
+#doneMix{display:none;width:100%;background:#14181b;color:var(--y);font-weight:800;font-size:18px;margin:0 auto 8px}
 </style>
-<section class="card">
-  <button id="scanBtn">📷 Quét mã Z</button>
-  <button id="ocrBtn" type="button">🔤 Đọc chữ mã Z</button>
+<section id="actBar">
+  <button id="doneMix">✔ Xong pallet ghép – Lưu</button>
+  <div class="row" id="kbRow" hidden><input id="code" placeholder="Gõ mã Z rồi bấm OK" autocomplete="off" enterkeyhint="done"><button id="codeOk">OK</button></div>
+  <div class="acts"><button id="scanBtn">📷 Quét mã Z</button><button id="ocrBtn" type="button" title="Đọc chữ mã Z">🔤<small>Đọc chữ</small></button><button id="kbBtn" type="button" title="Gõ mã Z">⌨<small>Gõ mã</small></button></div>
   <div id="ocrBox"><div id="ocrView"></div><div id="ocrSt">Đưa dòng chữ mã Z vào khung vàng…</div>
     <div id="ocrRes" hidden><div>Đọc được: <b id="ocrCode"></b></div><div class="ocrHint">Nhìn lại cho đúng với phiếu rồi bấm lưu.</div>
       <div class="camBtns"><button id="ocrOk" type="button" style="background:var(--y);color:#14181b">✔ Đúng – lưu</button><button id="ocrAgain" type="button">Đọc lại</button></div></div>
     <div class="camBtns"><button id="ocrStop" type="button">Tắt</button></div></div>
   <div id="cam"><div id="reader"></div><div class="camBtns"><button id="torch" type="button" style="display:none">🔦 Bật đèn</button><button id="camStop" type="button">Tắt camera</button></div></div>
-  <div class="row"><input id="code" placeholder="hoặc gõ mã Z" autocomplete="off" enterkeyhint="done"><button id="codeOk">OK</button></div>
   <input type="file" id="photo" accept="image/*" capture="environment" hidden>
   <input type="file" id="ocrPhoto" accept="image/*" capture="environment" hidden>
-  <button id="doneMix">Xong pallet ghép</button>
 </section>
 
 <style>
-#msg{margin-top:10px;border-radius:16px;padding:14px;font-size:17px;border:2px solid var(--line);background:var(--card)}
+#msg{margin-top:10px;border-radius:16px;padding:12px 14px;font-size:17px;border:2px solid var(--line);background:var(--card)}
+.undoQ{margin-top:8px;min-height:38px;padding:0 14px;background:light-dark(#fff,#1b2024);border:1px solid var(--line);font-weight:700;font-size:14px}
 #msg.ok{border-color:var(--ok);background:light-dark(#ecf8ef,#12261a)}
 #msg.bad{border-color:var(--bad);background:light-dark(#fdeeee,#2a1515)}
 #msg b{font-weight:800}
@@ -119,17 +143,16 @@ main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
 .choices button small{display:block;font-weight:500;font-size:13px;opacity:.8}
 .choices button.alt{background:var(--y);color:#14181b}
 </style>
-<div id="msg" hidden></div>
 
 <style>
-#log h2{font-size:15px;margin:0 0 6px}
+#log summary{cursor:pointer;list-style:none}#log summary::-webkit-details-marker{display:none}#log h2{font-size:15px;margin:0;display:inline}#log[open] h2{display:block;margin-bottom:6px}
 #log .it{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 #log .it span:first-child{color:var(--mut);font-variant-numeric:tabular-nums}
 #log .it span:nth-child(2){flex:1}
 #log button{background:light-dark(#eef0ec,#252b30);min-height:40px;padding:0 12px;font-size:13px;font-weight:700}
 .note{font-size:13px;color:var(--mut);margin-top:12px}
 </style>
-<section class="card" id="log"><h2>Đã ghi trên máy này</h2><div id="logList" class="note">Chưa có thao tác.</div></section>
+<details class="card" id="log"><summary><h2>🕘 Đã ghi trên máy này</h2></summary><div id="logList" class="note">Chưa có thao tác.</div></details>
 
 </main>
 
@@ -164,7 +187,7 @@ const store={
   async restore(recs){ return call("restore",{recs:[].concat(recs)}); },
   async move(id,lane,zone,undo){ const r=await call("move",{id,lane,zone,undo:!!undo}); if(!r.ok) throw new Error(r.error||"err"); return r; }
 };
-async function poll(){ try{ await call("state"); net("Đã kết nối · dùng chung"); }catch(e){} }
+async function poll(){ try{ await call("state"); net("● Đã kết nối"); }catch(e){} }
 function net(t,warn){ const n=$("net"); n.textContent=t; n.style.background=warn?"#7a4b00":"#14532d"; }
 
 /* ---------- lanes and catalogue ---------- */
@@ -197,7 +220,7 @@ function refreshLane(){
   $("laneShow").innerHTML=pre+laneTxt(k);
   $("laneZone").innerHTML=`<span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZC[L.z]||"#999"};margin-right:6px"></span>${esc(L.z)}`;
   $("laneSub").textContent=`${u}/${cap} pallet · ${laneCodes(k).length} mã${u>=cap?" · ĐẦY":""}`;
-  drawStock();
+  drawStock(); if(typeof drawStep==="function") drawStep();
 }
 /* ---------- "Xem tồn": what is in the chosen lane (or in every lane of the chosen band) ---------- */
 var stkOn=false;
@@ -232,16 +255,31 @@ $("pad").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const x
 
 /* ---------- messages / log ---------- */
 /* success: big "ĐÃ LƯU" banner, one short line, a buzz – staff see at a glance it is in the system */
-function done(title,line,warn){ msg(`<div class="dn">✔ ${title} – ĐÃ LƯU</div><div class="dl">${line}</div>${warn?`<div class="dw">${esc(warn)}</div>`:""}`,"ok"); if(navigator.vibrate) navigator.vibrate([80,60,80]); }
-function msg(h,cls){ const m=$("msg"); m.className=cls||""; m.innerHTML=h||""; m.hidden=!h; }
+function done(title,line,warn){ msg(`<div class="dn">✔ ${title} – ĐÃ LƯU</div><div class="dl">${line}</div>${warn?`<div class="dw">${esc(warn)}</div>`:""}${LOG[0]&&LOG[0].undo?'<button class="undoQ" type="button">↶ Hoàn tác thao tác này</button>':""}`,"ok"); const q=$("msg").querySelector(".undoQ"); if(q) q.onclick=()=>{ const u=$("undo"); if(u) u.click(); }; if(navigator.vibrate) navigator.vibrate([80,60,80]); }
+function msg(h,cls){ const m=$("msg"); m.className=cls||""; m.innerHTML=h||""; m.hidden=!h; if(typeof drawStep==="function") drawStep(); }
 const LOG=[];
 function drawLog(){ $("logList").innerHTML=LOG.length?LOG.slice(0,20).map((l,i)=>`<div class="it"><span>${l.t}</span><span>${esc(l.txt)}</span>${i===0&&l.undo?'<button id="undo">Hoàn tác</button>':""}</div>`).join(""):"Chưa có thao tác.";
   const u=$("undo"); if(u) u.onclick=async()=>{ const l=LOG.shift(); l.undo=null; try{ await l.undo0(); msg("Đã hoàn tác: "+esc(l.txt)); }catch(e){ msg("Không hoàn tác được.","bad"); } drawLog(); }; }
 function logU(txt,undo){ LOG.unshift({t:new Date().toTimeString().slice(0,5),txt,undo:1,undo0:undo}); drawLog(); }
 
+/* ---------- what to do next (one short line above the lane) ---------- */
+function drawStep(){ const k=laneKey(), mix=$("mix").checked;
+  $("step").innerHTML = mode==="in" ? (mix?"Pallet ghép: <b>chọn làn</b> → <b>quét từng mã</b> → bấm <b>Xong</b>":(k?"Bước 2: <b>quét mã Z</b> (nút vàng bên dưới)":"Bước 1: <b>chọn làn</b> sẽ đặt pallet"))
+    : mode==="out" ? "<b>Quét mã Z</b> cần xuất → bấm vào <b>làn đã lấy</b>"
+    : (!st.from?"Bước 1: chọn <b>làn cũ</b>":!st.code?"Bước 2: <b>quét mã</b> cần chuyển":"Bước 3: chọn <b>làn mới</b>"); }
+$("pickTgl").onclick=()=>$("pickCard").classList.remove("collapsed");
+$("kbBtn").onclick=()=>{ const r=$("kbRow"), on=r.hidden; r.hidden=!on; $("kbBtn").classList.toggle("on",on); if(on) $("code").focus(); };
+/* Bluetooth/USB barcode gun types the code + Enter very fast: catch it anywhere on the page, no need to tap the input first */
+let gunBuf="", gunT=0;
+document.addEventListener("keydown",e=>{ const a=document.activeElement; if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")) return;
+  const now=Date.now(); if(now-gunT>120) gunBuf=""; gunT=now;
+  if(e.key==="Enter"){ if(gunBuf.length>=6){ e.preventDefault(); onCode(gunBuf); } gunBuf=""; return; }
+  if(e.key.length===1) gunBuf+=e.key; });
+
 /* ---------- flows ---------- */
 function reset(keepLane){ st={mix:[]}; if(!keepLane){ band="";num=""; drawPicker(); } refreshLane();
   $("doneMix").style.display=mode==="in"&&$("mix").checked?"block":"none"; $("mixRow").style.display=mode==="in"?"flex":"none";
+  $("pickCard").classList.toggle("collapsed",mode==="out"); drawStep();
   if(!keepLane) msg(""); }
 $("tabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mode=b.dataset.m; [...$("tabs").children].forEach(x=>x.classList.toggle("on",x===b)); reset(); };
 $("mix").onchange=()=>{ reset(true); if($("mix").checked) drawMix(); else msg(""); };   // keep the lane already chosen
