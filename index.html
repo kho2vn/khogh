@@ -47,6 +47,16 @@ main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
 #laneShow i{font-style:normal;font-size:14px;font-weight:700;color:var(--mut);letter-spacing:0;margin-right:6px}
 #laneZone{font-size:17px;font-weight:800;text-align:right}
 #laneSub{font-size:14px;font-weight:700;color:var(--mut);min-height:20px}
+.subrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+#stkBtn{min-height:32px;padding:0 10px;font-size:13px;font-weight:700;border-radius:99px;background:light-dark(#eef0ec,#252b30);color:var(--ink);white-space:nowrap}
+#stkBtn.on{background:var(--y);color:#14181b}
+#stk{margin-top:8px;border:1px solid var(--line);border-radius:12px;max-height:46vh;overflow:auto}
+#stk table{width:100%;border-collapse:collapse;font-size:14px}
+#stk th{position:sticky;top:0;background:var(--card);text-align:left;font-size:12px;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--line)}
+#stk td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+#stk td b{font-size:15px;letter-spacing:.02em}#stk .sm{font-size:12px;color:var(--mut)}
+#stk .ln{font-weight:800;font-size:16px;white-space:nowrap}
+#stk .emp{padding:12px;color:var(--mut);font-size:14px}
 .bands{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
 .bands button{background:light-dark(#eef0ec,#252b30);font-weight:800;font-size:20px}
 .bands button.on{background:var(--y);color:#14181b}
@@ -57,7 +67,8 @@ main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
 </style>
 <section class="card" id="laneCard">
   <div class="lrow"><div id="laneShow">—</div><div id="laneZone"></div></div>
-  <div id="laneSub"></div>
+  <div class="subrow"><div id="laneSub"></div><button id="stkBtn" type="button">📋 Xem tồn</button></div>
+  <div id="stk" hidden></div>
   <div class="bands" id="bands"></div>
   <div class="pad" id="pad"></div>
   <label id="mixRow"><input type="checkbox" id="mix"> Pallet ghép (1 pallet nhiều mã)</label>
@@ -180,13 +191,35 @@ function drawPicker(){
 }
 function refreshLane(){
   const k=laneKey(), L=k&&LANES[k], pre=mode==="mv"?`<i>${st.from?"mới":"cũ"}</i>`:"";
-  if(!band){ $("laneShow").innerHTML=pre+"—"; $("laneZone").textContent=""; $("laneSub").textContent=""; return; }
-  if(!L){ $("laneShow").innerHTML=pre+band+(esc(num)||"…"); $("laneZone").textContent=""; $("laneSub").textContent=num?"Không có làn này":""; return; }
+  if(!band){ $("laneShow").innerHTML=pre+"—"; $("laneZone").textContent=""; $("laneSub").textContent=""; drawStock(); return; }
+  if(!L){ $("laneShow").innerHTML=pre+band+(esc(num)||"…"); $("laneZone").textContent=""; $("laneSub").textContent=num?"Không có làn này":""; drawStock(); return; }
   const u=laneUsed(k), cap=L.cells.length;
   $("laneShow").innerHTML=pre+laneTxt(k);
   $("laneZone").innerHTML=`<span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZC[L.z]||"#999"};margin-right:6px"></span>${esc(L.z)}`;
   $("laneSub").textContent=`${u}/${cap} pallet · ${laneCodes(k).length} mã${u>=cap?" · ĐẦY":""}`;
+  drawStock();
 }
+/* ---------- "Xem tồn": what is in the chosen lane (or in every lane of the chosen band) ---------- */
+var stkOn=false;
+const dTxt=d=>{ const m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/); return m?`${m[3]}/${m[2]}`:esc(d||""); };
+function laneRows(k){ const by={};
+  lanePal(k).forEach(p=>{ const c=p.item, o=by[c]||(by[c]={item:c,cells:new Set(),date:p.date||"",mix:false}); o.cells.add(p.cell); if((p.date||"")<o.date||!o.date) o.date=p.date||""; if(p.note==="Pallet ghép") o.mix=true; });
+  return Object.values(by).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.item.localeCompare(b.item)); }
+function drawStock(){
+  $("stkBtn").classList.toggle("on",stkOn); $("stk").hidden=!stkOn; if(!stkOn) return;
+  const k=laneKey();
+  if(k){ const rows=laneRows(k);
+    $("stk").innerHTML=rows.length?`<table><tr><th>Mã Z (cũ nhất trước)</th><th>Pallet</th><th>Ngày nhập</th></tr>${rows.map(r=>`<tr><td><b>${esc(r.item)}</b><div class="sm">${esc(zoneTxt(mcInfo(r.item).zone))}${r.mix?" · pallet ghép":""}</div></td><td>${r.cells.size}</td><td>${dTxt(r.date)}</td></tr>`).join("")}</table>`
+      :`<div class="emp">Làn ${laneTxt(k)} đang trống.</div>`; return; }
+  if(band){ const ks=Object.keys(LANES).filter(x=>x[0]===band).sort((a,b)=>LANES[a].n-LANES[b].n);
+    const used=ks.filter(x=>lanePal(x).length);
+    $("stk").innerHTML=used.length?`<table><tr><th>Làn</th><th>Mã Z đang có</th></tr>${used.map(x=>{ const rows=laneRows(x);
+      return `<tr data-k="${x}"><td class="ln">${laneTxt(x)}<div class="sm">${laneUsed(x)}/${LANES[x].cells.length}</div></td><td>${rows.map(r=>`${esc(r.item)}${r.cells.size>1?` <span class="sm">×${r.cells.size}</span>`:""}`).join("<br>")}</td></tr>`; }).join("")}</table>`
+      :`<div class="emp">Dãy ${band} chưa có hàng.</div>`; return; }
+  $("stk").innerHTML=`<div class="emp">Chọn dãy (A–F) để xem tồn cả dãy, hoặc chọn làn để xem chi tiết.</div>`;
+}
+$("stkBtn").onclick=()=>{ stkOn=!stkOn; drawStock(); };
+$("stk").onclick=e=>{ const tr=e.target.closest("tr[data-k]"); if(tr) setLane(tr.dataset.k); };   // tap a lane in the band list → open that lane
 $("bands").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; band=b.dataset.b; num=""; drawPicker(); refreshLane(); };
 $("pad").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const x=b.dataset.k;
   if(x==="⌫"){ num=num.slice(0,-1); return refreshLane(); }
@@ -211,7 +244,7 @@ function reset(keepLane){ st={mix:[]}; if(!keepLane){ band="";num=""; drawPicker
   $("doneMix").style.display=mode==="in"&&$("mix").checked?"block":"none"; $("mixRow").style.display=mode==="in"?"flex":"none";
   if(!keepLane) msg(""); }
 $("tabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mode=b.dataset.m; [...$("tabs").children].forEach(x=>x.classList.toggle("on",x===b)); reset(); };
-$("mix").onchange=()=>reset();
+$("mix").onchange=()=>{ reset(true); if($("mix").checked) drawMix(); else msg(""); };   // keep the lane already chosen
 
 async function onLane(k){
   const L=LANES[k];
