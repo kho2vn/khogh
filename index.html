@@ -30,7 +30,7 @@ header h1 b{color:var(--y)}
 #nameBox input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:10px 0}
 #nameBox button{width:100%;background:var(--y);color:#14181b;font-weight:800;font-size:18px}
 header a{color:#fff;font-size:13px;font-weight:700;text-decoration:none;border:1px solid #fff5;border-radius:10px;padding:7px 10px;white-space:nowrap}
-main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
+main{max-width:560px;margin:0 auto;padding:8px 12px 250px}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--card);padding:5px;border-radius:14px;border:1px solid var(--line);max-width:536px;margin:8px auto 0}
 #top .tabs{margin:8px 12px 6px}@media(min-width:560px){#top .tabs{margin:8px auto 6px}}
 .tabs button{background:none;font-weight:800;font-size:15px;padding:0 2px;white-space:nowrap}
@@ -105,7 +105,11 @@ main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
 <style>
 #actBar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px #0002}
 #actBar{display:flex;flex-direction:column}#actBar>*{max-width:536px;width:100%;margin-left:auto;margin-right:auto}
-#cam,#ocrBox{order:1}#doneMix{order:2}#kbRow{order:3}.acts{order:4}
+#cam,#ocrBox{order:1}#doneMix{order:2}#kbRow{order:3}#recent{order:4}.acts{order:5}
+#recent{margin:0 auto 6px;font-size:13px;border-radius:10px;background:light-dark(#f4f5f2,#14181b);padding:2px 8px}#recent[hidden]{display:none}
+#recent .rc{display:flex;align-items:center;gap:8px;min-height:28px;color:var(--mut)}#recent .rc+.rc{border-top:1px solid var(--line)}
+#recent .rc.new{color:var(--ink);font-weight:700;min-height:36px}#recent .t{font-variant-numeric:tabular-nums;font-size:12px;opacity:.8}#recent .x{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#recent .rcU{min-height:28px;padding:0 12px;font-size:13px;font-weight:700;background:light-dark(#fff,#2c343a);border:1px solid var(--line);border-radius:99px}
 .acts{display:flex;gap:8px}
 #scanBtn{flex:1;background:var(--y);color:#14181b;font-weight:800;font-size:21px;min-height:60px}
 .acts button:not(#scanBtn){width:64px;background:light-dark(#eef0ec,#252b30);font-size:22px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
@@ -131,6 +135,7 @@ main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
 #doneMix{display:none;width:100%;background:#14181b;color:var(--y);font-weight:800;font-size:18px;margin:0 auto 8px}
 </style>
 <section id="actBar">
+  <div id="recent" hidden></div>
   <button id="doneMix">✔ Xong pallet ghép – Lưu</button>
   <div class="row" id="kbRow" hidden><input id="code" placeholder="Gõ mã Z rồi bấm OK" autocomplete="off" enterkeyhint="done"><button id="codeOk">OK</button></div>
   <div class="acts"><button id="scanBtn">📷 Quét mã Z</button><button id="ocrBtn" type="button" title="Đọc chữ mã Z">🔤<small>Đọc chữ</small></button><button id="kbBtn" type="button" title="Gõ mã Z">⌨<small>Gõ mã</small></button></div>
@@ -258,11 +263,19 @@ $("pad").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const x
 
 /* ---------- messages / log ---------- */
 /* success: big "ĐÃ LƯU" banner, one short line, a buzz – staff see at a glance it is in the system */
-function done(title,line,warn){ msg(`<div class="dn">✔ ${title} – ĐÃ LƯU</div><div class="dl">${line}</div>${warn?`<div class="dw">${esc(warn)}</div>`:""}${LOG[0]&&LOG[0].undo?'<button class="undoQ" type="button">↶ Hủy thao tác này</button>':""}`,"ok"); const q=$("msg").querySelector(".undoQ"); if(q) q.onclick=()=>{ const u=$("undo"); if(u) u.click(); }; if(navigator.vibrate) navigator.vibrate([80,60,80]); }
-function msg(h,cls){ const m=$("msg"); m.className=cls||""; m.innerHTML=h||""; m.hidden=!h; if(typeof drawStep==="function") drawStep(); }
+function done(title,line,warn){ msg(`<div class="dn">✔ ${title} – ĐÃ LƯU</div><div class="dl">${line}</div>${warn?`<div class="dw">${esc(warn)}</div>`:""}${LOG[0]&&LOG[0].undo?'<button class="undoQ" type="button">↶ Hủy thao tác này</button>':""}`,"ok"); const q=$("msg").querySelector(".undoQ"); if(q) q.onclick=doUndo; if(navigator.vibrate) navigator.vibrate([80,60,80]);
+  const t=msgTok; setTimeout(()=>{ if(t===msgTok) msg(""); },4000); }   // tự ẩn sau 4 giây; thao tác vừa làm vẫn hiện ở cuối màn hình
+let msgTok=0;
+function msg(h,cls){ const m=$("msg"); msgTok++; m.className=cls||""; m.innerHTML=h||""; m.hidden=!h; if(typeof drawStep==="function") drawStep(); }
 const LOG=[];
 function drawLog(){ $("logList").innerHTML=LOG.length?LOG.slice(0,20).map((l,i)=>`<div class="it"><span>${l.t}</span><span>${esc(l.txt)}</span>${i===0&&l.undo?'<button id="undo">Hủy</button>':""}</div>`).join(""):"Chưa có thao tác.";
-  const u=$("undo"); if(u) u.onclick=async()=>{ const l=LOG.shift(); l.undo=null; try{ await l.undo0(); msg("Đã hủy: "+esc(l.txt)); }catch(e){ msg("Không hủy được, thử lại.","bad"); } drawLog(); }; }
+  const u=$("undo"); if(u) u.onclick=doUndo;
+  $("recent").innerHTML=LOG.slice(0,3).map((l,i)=>`<div class="rc${i?"":" new"}"><span class="t">${l.t}</span><span class="x">${esc(l.txt)}</span>${i===0&&l.undo?'<button type="button" class="rcU">Hủy</button>':""}</div>`).join("");
+  $("recent").hidden=!LOG.length; const r=$("recent").querySelector(".rcU"); if(r) r.onclick=doUndo; }
+let undoing=false;
+async function doUndo(){ if(undoing||!LOG[0]||!LOG[0].undo) return; undoing=true; const l=LOG.shift(); l.undo=null;
+  try{ await l.undo0(); msg("Đã hủy: "+esc(l.txt)); const t=msgTok; setTimeout(()=>{ if(t===msgTok) msg(""); },4000); }catch(e){ LOG.unshift(l); msg("Không hủy được, thử lại.","bad"); }
+  undoing=false; drawLog(); }
 function logU(txt,undo){ LOG.unshift({t:new Date().toTimeString().slice(0,5),txt,undo:1,undo0:undo}); drawLog(); }
 
 /* ---------- what to do next (one short line above the lane) ---------- */
