@@ -286,11 +286,14 @@ function drawStep(){ return; const k=laneKey(), mix=$("mix").checked;
 $("pickTgl").onclick=()=>$("pickCard").classList.remove("collapsed");
 $("kbBtn").onclick=()=>{ const r=$("kbRow"), on=r.hidden; r.hidden=!on; $("kbBtn").classList.toggle("on",on); if(on) $("code").focus(); };
 /* Bluetooth/USB barcode gun types the code + Enter very fast: catch it anywhere on the page, no need to tap the input first */
-let gunBuf="", gunT=0;
+let gunBuf="", gunT=0, gunEnd=0, gunLast="", gunLastT=0;
+function gunFlush(){ clearTimeout(gunEnd); const b=gunBuf; gunBuf=""; if(b.length<6) return;
+  const zs=b.toUpperCase().match(/Z[0-9A-Z]{9}/g)||[b];          // nhiều mã dính liền (máy bắn không gửi Enter) → tách từng mã Z
+  zs.forEach(z=>{ const n=Date.now(); if(z===gunLast&&n-gunLastT<1500) return; gunLast=z; gunLastT=n; onCode(z); }); }
 document.addEventListener("keydown",e=>{ const a=document.activeElement; if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")) return;
-  const now=Date.now(); if(now-gunT>120) gunBuf=""; gunT=now;
-  if(e.key==="Enter"){ if(gunBuf.length>=6){ e.preventDefault(); onCode(gunBuf); } gunBuf=""; return; }
-  if(e.key.length===1) gunBuf+=e.key; });
+  const now=Date.now(); if(now-gunT>120&&gunBuf) gunFlush(); gunT=now;
+  if(e.key==="Enter"||e.key==="Tab"){ if(gunBuf.length>=6){ e.preventDefault(); gunFlush(); } gunBuf=""; return; }
+  if(e.key.length===1){ gunBuf+=e.key; clearTimeout(gunEnd); gunEnd=setTimeout(gunFlush,100); } });
 
 /* ---------- Tra cứu: mã Z đang ở dãy nào · dãy/khu đang có mã gì ---------- */
 let fBand="";
@@ -337,7 +340,12 @@ function fSearch(q){ q=String(q||"").toUpperCase().replace(/[^0-9A-Z]/g,""); if(
 $("fBands").innerHTML="ABCDEF".split("").map(b=>`<button data-b="${b}" type="button">${b}</button>`).join("");
 $("fBands").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; fBand=b.dataset.b; fShow(["band",fBand]); };
 $("fqGo").onclick=()=>{ fSearch($("fq").value); $("fq").blur(); };
-$("fq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ fSearch($("fq").value); $("fq").blur(); } });
+$("fq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ clearTimeout(fqT); fSearch($("fq").value); $("fq").blur(); } });
+/* tự tìm khi gõ đủ: mã Z đủ 10 ký tự → tìm ngay; dãy (B13) hoặc ≥3 số cuối → tìm sau khi ngừng gõ 0,7 giây */
+let fqT=0;
+$("fq").addEventListener("input",()=>{ clearTimeout(fqT); const q=$("fq").value.toUpperCase().replace(/[^0-9A-Z]/g,"");
+  if(/^Z[0-9A-Z]{9}$/.test(q)){ fSearch(q); $("fq").blur(); return; }
+  if(/^[A-F]\d{1,2}$/.test(q)||q.length>=3) fqT=setTimeout(()=>fSearch(q),700); });
 $("fRes").onclick=e=>{ const t=e.target.closest("[data-k],[data-c],[data-b]"); if(!t) return;
   if(t.dataset.k){ fBand=t.dataset.k[0]; fShow(["lane",t.dataset.k]); }
   else if(t.dataset.c) fShow(["code",t.dataset.c]);
@@ -439,7 +447,12 @@ async function moveTo(k){
 }
 
 /* ---------- input: keyboard / Bluetooth scanner, live camera, photo ---------- */
-$("code").addEventListener("keydown",e=>{ if(e.key==="Enter"){ onCode($("code").value); $("code").value=""; } });
+$("code").addEventListener("keydown",e=>{ if(e.key==="Enter"){ clearTimeout(codeT); onCode($("code").value); $("code").value=""; } });
+/* ô Gõ mã: gõ đủ 10 ký tự mã Z là tự ghi, không cần OK; ở tab Tra cứu gõ vài số cuối cũng tự tìm */
+let codeT=0;
+$("code").addEventListener("input",()=>{ clearTimeout(codeT); const q=$("code").value.toUpperCase().replace(/[^0-9A-Z]/g,"");
+  if(/^Z[0-9A-Z]{9}$/.test(q)){ onCode(q); $("code").value=""; return; }
+  if(mode==="find"&&q.length>=3) codeT=setTimeout(()=>{ onCode(q); },700); });
 $("codeOk").onclick=()=>{ onCode($("code").value); $("code").value=""; };
 let qr=null, lastHit="", lastT=0;
 /* camera/photo: the slip carries several barcodes (S/O, Material…). Read ALL of them and keep only the material code Z03J0xxxxx or Z03Gxxxxxx */

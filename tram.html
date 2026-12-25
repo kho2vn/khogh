@@ -137,7 +137,9 @@ function drawStates(){ Object.keys(ST).forEach(id=>{ if(id&&Date.now()-ST[id].t>
 
 /* ---------- xử lý 1 lần bắn ---------- */
 let busy=Promise.resolve();
-function onScan(raw){ busy=busy.then(()=>handle(raw)).catch(e=>{ show(false,"LỖI KẾT NỐI","Không ghi được – kiểm tra mạng rồi bắn lại","", "Lỗi kết nối, bắn lại"); }).finally(drawStates); }
+let lastTok="", lastTokT=0;
+function onScan(raw){ const k=String(raw).toUpperCase().replace(/[^0-9A-Z#|]/g,""), now=Date.now(); if(k===lastTok&&now-lastTokT<1500) return; lastTok=k; lastTokT=now;   // máy bắn đọc lặp cùng 1 mã → bỏ qua
+  busy=busy.then(()=>handle(raw)).catch(e=>{ show(false,"LỖI KẾT NỐI","Không ghi được – kiểm tra mạng rồi bắn lại","", "Lỗi kết nối, bắn lại"); }).finally(drawStates); }
 async function handle(raw){
   let sid="", t=String(raw||"").trim().toUpperCase();
   const pm=t.match(/^([0-9A-Z]{1,2})[#|](.+)$/); if(pm){ sid=pm[1]; t=pm[2]; }
@@ -248,11 +250,27 @@ async function undo(s){
   show(true,"↶ ĐÃ HỦY",esc(l.txt.replace("(đã hủy) ","")),"","Đã hủy");
 }
 
-/* ---------- nhận máy bắn: máy bắn gõ mã + Enter như bàn phím ---------- */
-let buf="";
-document.addEventListener("keydown",e=>{ const a=document.activeElement; if(a&&a.tagName==="INPUT") return;
-  if(e.key==="Enter"){ if(buf.trim()) onScan(buf); buf=""; e.preventDefault(); return; }
-  if(e.key.length===1){ buf+=e.key; e.preventDefault(); } });
+/* ---------- nhận máy bắn ----------
+   Máy bắn gõ mã rất nhanh như bàn phím (mỗi ký tự cách nhau vài ms). Không phụ thuộc phím Enter:
+   - hết 1 lần bắn = ngừng gõ quá 80 ms, hoặc có Enter/Tab
+   - nếu nhiều mã dính liền nhau (máy bắn không gửi Enter) thì tự tách theo mẫu: lệnh / tem dãy / mã Z
+   - nếu con trỏ đang ở ô Tra cứu mà máy bắn gõ vào, vẫn tính là bắn (xóa phần vừa gõ khỏi ô) */
+const TOK=/(?:\d{1,2}[#|])?(?:LENH-?(?:NHAP|XUAT|CHUYEN|GHEP|XONG|HUY)|DAY-?[A-F]\d{1,2}(?![0-9])|Z[0-9A-Z]{9})/g;
+function splitScan(raw){ const t=String(raw||"").toUpperCase().replace(/\s+/g,""); const m=t.match(TOK);
+  if(!m) return [t]; const rest=t.replace(TOK,"").replace(/[^0-9A-Z]/g,""); return rest.length>=4?m.concat([rest]):m; }
+let buf="", lastK=0, gaps=[], endT=0, inEl=null, inStart=0;
+function flush(){ clearTimeout(endT); const b=buf, g=gaps, el=inEl; buf=""; gaps=[]; inEl=null; if(!b.trim()) return;
+  const fast=b.length>=6&&g.length&&g.reduce((x,y)=>x+y,0)/g.length<40;
+  if(el){ if(!fast) return; el.value=el.value.slice(0,inStart)+el.value.slice(inStart+b.length); el.blur(); }   // máy bắn gõ vào ô Tra cứu
+  splitScan(b).forEach(onScan); }
+document.addEventListener("keydown",e=>{
+  const a=document.activeElement, isIn=a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"), now=Date.now();
+  if(e.key==="Enter"||e.key==="Tab"){ if(buf){ if(!isIn||buf.length>=6){ e.preventDefault(); } flush(); } return; }
+  if(e.key.length!==1||e.ctrlKey||e.altKey||e.metaKey) return;
+  if(now-lastK>80&&buf) flush();
+  if(!buf){ inEl=isIn?a:null; inStart=isIn?(a.selectionStart||0):0; } else gaps.push(now-lastK);
+  lastK=now; buf+=e.key; if(!isIn) e.preventDefault();
+  clearTimeout(endT); endT=setTimeout(flush,80); },true);
 /* cửa sổ mất focus (bấm sang app khác) → máy bắn gõ vào chỗ khác: báo to */
 window.addEventListener("blur",()=>{ $("cover").classList.add("on"); });
 window.addEventListener("focus",()=>{ $("cover").classList.remove("on"); });
@@ -274,7 +292,8 @@ function find(q){ q=String(q||"").toUpperCase().replace(/[^0-9A-Z]/g,""); if(!q)
 $("fgo").onclick=()=>find($("fq").value);
 $("fq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ clearTimeout(fqT); find($("fq").value); $("fq").blur(); } });
 let fqT=0;   // tự tìm khi gõ đủ, không cần Enter (xong tự trả lại cho máy bắn)
-$("fq").addEventListener("input",()=>{ clearTimeout(fqT); const q=$("fq").value.toUpperCase().replace(/[^0-9A-Z]/g,"");
+$("fq").addEventListener("input",()=>{ clearTimeout(fqT); if(buf.length>=2&&gaps.length&&gaps.slice(-3).every(g=>g<40)) return;   // máy bắn đang gõ vào ô → để phần nhận máy bắn xử lý
+  const q=$("fq").value.toUpperCase().replace(/[^0-9A-Z]/g,"");
   if(/^Z[0-9A-Z]{9}$/.test(q)){ find(q); $("fq").blur(); return; }
   if(/^[A-F]\d{1,2}$/.test(q)||q.length>=3) fqT=setTimeout(()=>{ find(q); $("fq").blur(); },900); });
 
