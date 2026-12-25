@@ -47,13 +47,15 @@ h2{font-size:17px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;lett
 </style>
 </head>
 <body>
-<header><h1>Kho FG · <b>Trạm máy bắn</b></h1><span id="who" class="pill" title="Bấm để đổi tên trạm">🖥 —</span><button id="voiceBtn" type="button">🔊 Đọc to: BẬT</button><span id="net" class="pill">Đang kết nối…</span></header>
+<header><h1>Kho FG · <b>Trạm máy bắn</b> <small style="font-size:13px;color:var(--mut);font-weight:400">bản 25/12 16:20</small></h1><span id="who" class="pill" title="Bấm để đổi tên trạm">🖥 —</span><button id="voiceBtn" type="button">🔊 Đọc to: BẬT</button><span id="net" class="pill">Đang kết nối…</span></header>
+<textarea id="sink" aria-hidden="true" tabindex="-1" autocomplete="off" spellcheck="false" style="position:fixed;left:-9999px;top:0;width:10px;height:10px;opacity:0"></textarea>
 <div id="cover"><div>⚠ Trạm đang KHÔNG nhận máy bắn<small>Bấm chuột vào đây để tiếp tục</small></div></div>
 <div id="nameBox"><div><b style="font-size:20px">Tên trạm</b><div style="color:var(--mut);font-size:15px">Ghi vào nhật ký LichSu, VD: "Trạm cửa 3" hoặc tên người phụ trách.</div><input id="nameIn" maxlength="30" placeholder="VD: Trạm cửa 3"><button id="nameOk" type="button">Lưu</button></div></div>
 <main>
   <section>
     <div class="card"><div id="states"></div></div>
     <div id="res"><div class="big">Sẵn sàng</div><div class="sub">Bắn tem dãy rồi bắn mã Z để nhập</div></div>
+    <div id="raw" style="margin-top:8px;font-size:14px;color:var(--mut);word-break:break-all">Vừa nhận: —</div>
   </section>
   <section style="display:grid;gap:16px;align-content:start">
     <div class="card" id="log"><h2>Vừa làm</h2><div id="logList" style="color:var(--mut)">Chưa có thao tác.</div></div>
@@ -103,16 +105,17 @@ async function poll(){ try{ await call("state"); }catch(e){ net("Mất kết n�
 let AC=null, VOICE=true, VI=null;
 try{ VOICE=localStorage.getItem("khoFG_tramVoice")!=="0"; }catch(e){}
 function beep(ok){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const seq=ok?[[1046,.09],[1568,.14]]:[[220,.18],[0,.06],[220,.18],[0,.06],[220,.3]]; let t=AC.currentTime;
-  seq.forEach(([f,d])=>{ if(f){ const o=AC.createOscillator(), g=AC.createGain(); o.type=ok?"sine":"square"; o.frequency.value=f; g.gain.value=.25; o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d); } t+=d; }); }catch(e){} }
+  seq.forEach(([f,d])=>{ if(f){ const o=AC.createOscillator(), g=AC.createGain(); o.type=ok?"sine":"square"; o.frequency.value=f; g.gain.value=ok?.3:.9; o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d); } t+=d; }); }catch(e){} }
 function pickVoice(){ const vs=speechSynthesis.getVoices(); VI=vs.find(v=>/^vi/i.test(v.lang))||null; }
 if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
-function say(t){ if(!VOICE||!("speechSynthesis" in window)||!t) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="vi-VN"; if(VI) u.voice=VI; u.rate=1.05; speechSynthesis.speak(u); }catch(e){} }
+function say(t,loud){ if(!VOICE||!("speechSynthesis" in window)||!t) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="vi-VN"; if(VI) u.voice=VI; u.volume=1; u.rate=loud?0.9:1.05; u.pitch=loud?1.2:1; speechSynthesis.speak(u); }catch(e){} }
 $("voiceBtn").onclick=()=>{ VOICE=!VOICE; try{ localStorage.setItem("khoFG_tramVoice",VOICE?"1":"0"); }catch(e){} $("voiceBtn").textContent="🔊 Đọc to: "+(VOICE?"BẬT":"TẮT"); if(VOICE) say("Đã bật đọc to"); };
 $("voiceBtn").textContent="🔊 Đọc to: "+(VOICE?"BẬT":"TẮT");
 
 /* ---------- hiển thị ---------- */
 function show(ok,big,sub,sm,speak){ const r=$("res"); r.className=ok?"ok":"bad"; void r.offsetWidth;
-  r.innerHTML=`<div class="big">${big}</div>${sub?`<div class="sub">${sub}</div>`:""}${sm?`<div class="sm">${sm}</div>`:""}`; beep(ok); say(speak); }
+  if(!ok){ sm=[sub,sm].filter(Boolean).join(" · "); sub=String(big).replace(/^⚠\s*/,""); big="⚠ LỖI BẮN"; }
+  r.innerHTML=`<div class="big">${big}</div>${sub?`<div class="sub">${sub}</div>`:""}${sm?`<div class="sm">${sm}</div>`:""}`; beep(ok); say(ok?speak:"Lỗi bắn",!ok); }   // lỗi nào cũng chỉ đọc 1 câu "Lỗi bắn", thật to
 function info(big,sub,speak){ const r=$("res"); r.className=""; r.innerHTML=`<div class="big" style="color:var(--y)">${big}</div>${sub?`<div class="sub">${sub}</div>`:""}`; if(speak) say(speak); }
 const LOG=[];
 function logAdd(sid,txt,undo,err){ LOG.unshift({t:new Date().toTimeString().slice(0,8),sid,txt,undo,err}); if(LOG.length>60) LOG.pop(); drawLog(); }
@@ -120,7 +123,9 @@ function drawLog(){ $("logList").innerHTML=LOG.length?LOG.slice(0,12).map(l=>`<d
 
 /* mỗi máy bắn có trạng thái riêng (nếu máy bắn có cài tiền tố "1#", "2#"…); không có tiền tố thì dùng chung 1 trạng thái */
 const ST={};
-function S(sid){ return ST[sid]||(ST[sid]={sid,mode:"in",mix:null,lane:null,laneT:0,code:null,from:null,t:Date.now()}); }
+let SAVED={}; try{ SAVED=JSON.parse(localStorage.getItem("khoFG_tramMode")||"{}"); }catch(e){}
+function saveModes(){ try{ const o={}; Object.values(ST).forEach(s=>o[s.sid]={mode:s.mode,mix:!!s.mix}); localStorage.setItem("khoFG_tramMode",JSON.stringify(o)); }catch(e){} }
+function S(sid){ if(!ST[sid]){ const m=SAVED[sid]||{}; ST[sid]={sid,mode:m.mode||"in",mix:m.mix?[]:null,lane:null,laneT:0,code:null,from:null,t:Date.now()}; } return ST[sid]; }
 function lane(s){ return s.lane&&Date.now()-s.laneT<LANE_TTL?s.lane:null; }   // tem dãy chỉ có hiệu lực 90 giây
 function clearSel(s){ s.lane=null; s.code=null; s.from=null; }
 const MODE_TXT={in:"NHẬP",out:"XUẤT",mv:"CHUYỂN"};
@@ -157,7 +162,7 @@ async function handle(raw){
   if(isSO(v)) return show(false,"ĐÂY LÀ MÃ S/O","Bắn barcode Material No. (mã Z)",esc(v),"Đây là mã S O, hãy bắn mã Z");
   show(false,"KHÔNG NHẬN RA MÃ",esc(t),"Chỉ nhận: mã Z, tem dãy, thẻ lệnh","Không nhận ra mã");
 }
-async function cmd(s,c){
+async function cmd(s,c){ setTimeout(saveModes,0);
   if(c==="NHAP"){ s.mode="in"; s.mix=null; clearSel(s); return info("NHẬP","Bắn tem dãy rồi bắn mã Z","Nhập"); }
   if(c==="XUAT"){ s.mode="out"; s.mix=null; clearSel(s); return info("XUẤT","Bắn mã Z cần xuất","Xuất"); }
   if(c==="CHUYEN"){ s.mode="mv"; s.mix=null; clearSel(s); return info("CHUYỂN","Bắn mã Z → dãy cũ → dãy mới","Chuyển"); }
@@ -251,33 +256,44 @@ async function undo(s){
 }
 
 /* ---------- nhận máy bắn ----------
-   Máy bắn gõ mã rất nhanh như bàn phím (mỗi ký tự cách nhau vài ms). Không phụ thuộc phím Enter:
-   - hết 1 lần bắn = ngừng gõ quá 80 ms, hoặc có Enter/Tab
-   - nếu nhiều mã dính liền nhau (máy bắn không gửi Enter) thì tự tách theo mẫu: lệnh / tem dãy / mã Z
-   - nếu con trỏ đang ở ô Tra cứu mà máy bắn gõ vào, vẫn tính là bắn (xóa phần vừa gõ khỏi ô) */
+   Máy bắn gõ mã như bàn phím. Có loại gõ bằng mã Alt (Alt+số) nên không đọc phím được → trạm luôn giữ 1 ô ẩn
+   để "hứng" chữ máy bắn gõ ra, và đọc chữ thật sự đã vào ô (sự kiện input).
+   - hết 1 lần bắn = ngừng gõ quá 150 ms, hoặc có Enter/Tab
+   - nhiều mã dính liền (máy bắn không gửi Enter) → tự tách theo mẫu: lệnh / tem dãy / mã Z
+   - nếu con trỏ đang ở ô Tra cứu mà máy bắn gõ vào (gõ rất nhanh) → vẫn tính là bắn, xóa khỏi ô */
 const TOK=/(?:\d{1,2}[#|])?(?:LENH-?(?:NHAP|XUAT|CHUYEN|GHEP|XONG|HUY)|DAY-?[A-F]\d{1,2}(?![0-9])|Z[0-9A-Z]{9})/g;
 function splitScan(raw){ const t=String(raw||"").toUpperCase().replace(/\s+/g,""); const m=t.match(TOK);
   if(!m) return [t]; const rest=t.replace(TOK,"").replace(/[^0-9A-Z]/g,""); return rest.length>=4?m.concat([rest]):m; }
-let buf="", lastK=0, gaps=[], endT=0, inEl=null, inStart=0;
-function flush(){ clearTimeout(endT); const b=buf, g=gaps, el=inEl; buf=""; gaps=[]; inEl=null; if(!b.trim()) return;
-  const fast=b.length>=6&&g.length&&g.reduce((x,y)=>x+y,0)/g.length<40;
-  if(el){ if(!fast) return; el.value=el.value.slice(0,inStart)+el.value.slice(inStart+b.length); el.blur(); }   // máy bắn gõ vào ô Tra cứu
-  splitScan(b).forEach(onScan); }
-document.addEventListener("keydown",e=>{
-  const a=document.activeElement, isIn=a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"), now=Date.now();
-  if(e.key==="Enter"||e.key==="Tab"){ if(buf){ if(!isIn||buf.length>=6){ e.preventDefault(); } flush(); } return; }
-  if(e.key.length!==1||e.ctrlKey||e.altKey||e.metaKey) return;
-  if(now-lastK>80&&buf) flush();
-  if(!buf){ inEl=isIn?a:null; inStart=isIn?(a.selectionStart||0):0; } else gaps.push(now-lastK);
-  lastK=now; buf+=e.key; if(!isIn) e.preventDefault();
-  clearTimeout(endT); endT=setTimeout(flush,80); },true);
+const sink=$("sink");
+function keepSink(){ const a=document.activeElement; if(!a||a===document.body||a.tagName==="BUTTON"||a===sink) { if(a!==sink) sink.focus({preventScroll:true}); } }
+document.addEventListener("click",e=>{ if(!e.target.closest("input,textarea")) setTimeout(keepSink,0); });
+setInterval(keepSink,1000);
+let burst=null;   // {el,text,start,times[]}
+function endBurst(){ const b=burst; burst=null; if(!b||!b.text.replace(/\s/g,"")) { if(b&&b.el===sink) sink.value=""; return; }
+  const g=b.times.slice(1).map((t,i)=>t-b.times[i]), fast=g.length?g.reduce((x,y)=>x+y,0)/g.length<70:false;
+  if(b.el===sink||fast) $("raw").textContent="Vừa nhận: "+b.text.replace(/\s/g,"⏎");
+  if(b.el===sink){ sink.value=""; splitScan(b.text).forEach(onScan); return; }
+  if(fast&&b.text.length>=6){ const v=b.el.value; b.el.value=v.slice(0,b.start)+v.slice(b.start+b.text.length); b.el.blur(); keepSink(); splitScan(b.text).forEach(onScan); } }
+let burstT=0;
+document.addEventListener("input",e=>{ const el=e.target; if(!(el===sink||el.id==="fq")) return;
+  const now=Date.now(); let add="";
+  if(e.inputType==="insertLineBreak"||e.inputType==="insertParagraph") add="\n";
+  else if(typeof e.data==="string") add=e.data;
+  else if(el===sink) add=sink.value.slice((burst&&burst.el===sink)?burst.text.length:0);
+  if(!add) return;
+  if(burst&&burst.el!==el) endBurst();
+  if(!burst) burst={el,text:"",start:Math.max(0,(el.selectionStart||0)-add.length),times:[]};
+  burst.text+=add; burst.times.push(now);
+  clearTimeout(burstT);
+  if(add.includes("\n")) endBurst(); else burstT=setTimeout(endBurst,150); },true);
+sink.addEventListener("keydown",e=>{ if(e.key==="Tab"||e.key==="Enter"){ e.preventDefault(); clearTimeout(burstT); endBurst(); } });
 /* cửa sổ mất focus (bấm sang app khác) → máy bắn gõ vào chỗ khác: báo to */
 window.addEventListener("blur",()=>{ $("cover").classList.add("on"); });
 window.addEventListener("focus",()=>{ $("cover").classList.remove("on"); });
 $("cover").onclick=()=>{ $("cover").classList.remove("on"); window.focus(); };
 setInterval(()=>{ if(!document.hasFocus()){ $("cover").classList.add("on"); beep(false); } },15000);
-/* quá 3 phút không bắn → về NHẬP; tem dãy hết hạn → vẽ lại */
-setInterval(()=>{ Object.values(ST).forEach(s=>{ if(Date.now()-s.t>IDLE_BACK&&(s.mode!=="in"||s.mix||s.code)){ s.mode="in"; s.mix=null; clearSel(s); } }); drawStates(); },5000);
+/* chế độ (NHẬP / XUẤT / CHUYỂN / GHÉP) giữ nguyên cho đến khi bắn lệnh khác; chỉ bỏ mã/dãy đang chờ nếu 3 phút không bắn */
+setInterval(()=>{ Object.values(ST).forEach(s=>{ if(Date.now()-s.t>IDLE_BACK&&(s.code||s.from)){ clearSel(s); } }); drawStates(); },5000);
 
 /* ---------- tra cứu (gõ tay trên máy tính) ---------- */
 function find(q){ q=String(q||"").toUpperCase().replace(/[^0-9A-Z]/g,""); if(!q) return;
@@ -292,7 +308,7 @@ function find(q){ q=String(q||"").toUpperCase().replace(/[^0-9A-Z]/g,""); if(!q)
 $("fgo").onclick=()=>find($("fq").value);
 $("fq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ clearTimeout(fqT); find($("fq").value); $("fq").blur(); } });
 let fqT=0;   // tự tìm khi gõ đủ, không cần Enter (xong tự trả lại cho máy bắn)
-$("fq").addEventListener("input",()=>{ clearTimeout(fqT); if(buf.length>=2&&gaps.length&&gaps.slice(-3).every(g=>g<40)) return;   // máy bắn đang gõ vào ô → để phần nhận máy bắn xử lý
+$("fq").addEventListener("input",()=>{ clearTimeout(fqT); if(burst&&burst.el.id==="fq"&&burst.times.length>=3&&burst.times.slice(-3).every((t,i,a)=>!i||t-a[i-1]<70)) return;   // máy bắn đang gõ vào ô → để phần nhận máy bắn xử lý
   const q=$("fq").value.toUpperCase().replace(/[^0-9A-Z]/g,"");
   if(/^Z[0-9A-Z]{9}$/.test(q)){ find(q); $("fq").blur(); return; }
   if(/^[A-F]\d{1,2}$/.test(q)||q.length>=3) fqT=setTimeout(()=>{ find(q); $("fq").blur(); },900); });
@@ -304,7 +320,7 @@ $("nameOk").onclick=()=>{ NAME=$("nameIn").value.trim(); try{ localStorage.setIt
 $("nameIn").addEventListener("keydown",e=>{ if(e.key==="Enter") $("nameOk").click(); });
 
 /* ---------- khởi động ---------- */
-(function boot(){
+(function boot(){ setTimeout(keepSink,300);
   const l=LANES_DATA, m=window.MC_CAT; ZC=l.zones; l.lanes.forEach(x=>LANES[x.k]=x);
   Object.values(m).forEach(g=>g.codes.split(",").forEach(c=>{ if(c) MC["Z"+c]={zone:g.zone,cust:g.cust}; }));
   setWho(); drawStates(); drawLog(); poll(); setInterval(poll,15000);
