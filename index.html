@@ -48,7 +48,7 @@ main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
 #laneShow{font-size:40px;font-weight:800;line-height:1.05;letter-spacing:.02em}
 #laneShow i{font-style:normal;font-size:14px;font-weight:700;color:var(--mut);letter-spacing:0;margin-right:6px}
 #laneZone{font-size:17px;font-weight:800;text-align:right}
-#laneSub{font-size:14px;font-weight:700;color:var(--mut)}#laneSub:empty{display:none}
+#laneCard[hidden]{display:none}#laneSub{font-size:14px;font-weight:700;color:var(--mut)}#laneSub:empty{display:none}
 .subrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
 .bands{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
 .bands button{background:light-dark(#eef0ec,#252b30);font-weight:800;font-size:20px}
@@ -64,7 +64,6 @@ main{max-width:560px;margin:0 auto;padding:8px 12px 150px}
 #mixRow input{width:24px;height:24px;accent-color:var(--y)}
 </style>
 <section class="card" id="laneCard">
-  <div id="step"></div>
   <div class="lrow"><div id="laneShow">—</div><div id="laneZone"></div></div>
   <div id="laneSub"></div>
 </section>
@@ -230,6 +229,7 @@ function drawPicker(){
 }
 function refreshLane(){
   const k=laneKey(), L=k&&LANES[k], pre=mode==="mv"?`<i>${st.from?"mới":"cũ"}</i>`:"";
+  $("laneCard").hidden=!band;
   if(!band){ $("laneShow").innerHTML=pre+"—"; $("laneZone").textContent=""; $("laneSub").textContent=""; drawStock(); if(mode==="find") fShow(); return; }
   if(!L){ $("laneShow").innerHTML=pre+band+(esc(num)||"…"); $("laneZone").textContent=""; $("laneSub").textContent=num?"Không có làn này":""; drawStock(); if(mode==="find") fShow(); return; }
   const u=laneUsed(k), cap=L.cells.length;
@@ -266,7 +266,7 @@ function drawLog(){ $("logList").innerHTML=LOG.length?LOG.slice(0,20).map((l,i)=
 function logU(txt,undo){ LOG.unshift({t:new Date().toTimeString().slice(0,5),txt,undo:1,undo0:undo}); drawLog(); }
 
 /* ---------- what to do next (one short line above the lane) ---------- */
-function drawStep(){ const k=laneKey(), mix=$("mix").checked;
+function drawStep(){ return; const k=laneKey(), mix=$("mix").checked;
   $("step").innerHTML = mode==="in" ? (mix?"Pallet ghép: <b>chọn làn</b> → <b>quét từng mã</b> → bấm <b>Xong</b>":(k?"Bước 2: <b>quét mã Z</b> (nút vàng bên dưới)":"Bước 1: <b>chọn làn</b> sẽ đặt pallet"))
     : mode==="find" ? "" : mode==="out" ? "<b>Quét mã Z</b> cần xuất → bấm vào <b>làn đã lấy</b>"
     : (!st.from?"Bước 1: chọn <b>làn cũ</b>":!st.code?"Bước 2: <b>quét mã</b> cần chuyển":"Bước 3: chọn <b>làn mới</b>"); }
